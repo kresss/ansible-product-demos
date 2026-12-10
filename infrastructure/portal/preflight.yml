@@ -1,0 +1,59 @@
+---
+- name: Preflight checks for the Ansible automation portal operator
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    portal_operator_package: ""
+    portal_operator_channel: ""
+    portal_registry_username: REPLACEME
+    portal_registry_password: REPLACEME
+
+  tasks:
+    - name: Verify OpenShift credential variables are set
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'K8S_AUTH_HOST') | length > 0
+          - lookup('env', 'K8S_AUTH_API_KEY') | length > 0
+        fail_msg: >-
+          K8S_AUTH_HOST and K8S_AUTH_API_KEY must be set. Attach the
+          OpenShift Credential to this job template.
+
+    - name: Check the cluster is reachable
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Namespace
+        name: openshift-marketplace
+        validate_certs: "{{ (lookup('env', 'K8S_AUTH_VERIFY_SSL') | default('true', true)) | bool }}"
+      register: portal_cluster_check
+      failed_when: portal_cluster_check.resources | default([]) | length == 0
+
+    - name: Discover the portal operator package
+      ansible.builtin.include_tasks: tasks/discover_operator.yml
+
+    - name: Show the operator that will be installed
+      ansible.builtin.debug:
+        msg: >-
+          Package {{ portal_pkg_name }}, channel {{ portal_pkg_channel }},
+          catalog {{ portal_pkg_source }}/{{ portal_pkg_source_ns }}
+
+    - name: Resolve AAP connection settings
+      ansible.builtin.include_tasks: tasks/aap_common.yml
+
+    - name: Check the AAP gateway is reachable
+      ansible.builtin.uri:
+        url: "{{ portal_aap_host }}/api/gateway/v1/ping/"
+        validate_certs: "{{ portal_aap_verify_ssl }}"
+        status_code: 200
+      register: portal_aap_ping
+
+    - name: Require plugin registry credentials
+      ansible.builtin.assert:
+        that:
+          - portal_registry_username != 'REPLACEME'
+          - portal_registry_password != 'REPLACEME'
+        fail_msg: >-
+          Set the Ansible Portal Registry credential (registry.redhat.io
+          service account username and token) before deploying.
+      no_log: true

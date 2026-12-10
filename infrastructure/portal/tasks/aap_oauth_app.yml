@@ -1,0 +1,108 @@
+---
+# Upsert the AAP OAuth application used by the portal for sign-in.
+# Inputs: portal_redirect_uri. Outputs: portal_oauth_app_id (and, on create,
+# portal_oauth_client_id / portal_oauth_client_secret).
+- name: Look up the AAP organization
+  ansible.builtin.uri:
+    url: "{{ portal_aap_host }}/api/gateway/v1/organizations/?name={{ portal_aap_org_name | urlencode }}"
+    headers: "{{ portal_aap_headers }}"
+    url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+    url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+    force_basic_auth: "{{ portal_aap_basic }}"
+    validate_certs: "{{ portal_aap_verify_ssl }}"
+  register: portal_aap_org
+  no_log: true
+
+- name: Require the AAP organization to exist
+  ansible.builtin.assert:
+    that: portal_aap_org.json.results | length == 1
+    fail_msg: "AAP organization '{{ portal_aap_org_name }}' was not found."
+
+- name: Look up an existing portal OAuth application
+  ansible.builtin.uri:
+    url: "{{ portal_aap_host }}/api/gateway/v1/applications/?name={{ portal_oauth_app_name | urlencode }}"
+    headers: "{{ portal_aap_headers }}"
+    url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+    url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+    force_basic_auth: "{{ portal_aap_basic }}"
+    validate_certs: "{{ portal_aap_verify_ssl }}"
+  register: portal_oauth_existing
+  no_log: true
+
+- name: Read any existing portal Secret (client secret is only shown at creation)
+  kubernetes.core.k8s_info:
+    api_version: v1
+    kind: Secret
+    namespace: "{{ portal_namespace }}"
+    name: "{{ portal_aap_secret_name }}"
+  register: portal_existing_secret
+  no_log: true
+
+- name: Recreate the application when its client secret cannot be recovered
+  ansible.builtin.uri:
+    url: "{{ portal_aap_host }}/api/gateway/v1/applications/{{ portal_oauth_existing.json.results[0].id }}/"
+    method: DELETE
+    headers: "{{ portal_aap_headers }}"
+    url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+    url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+    force_basic_auth: "{{ portal_aap_basic }}"
+    validate_certs: "{{ portal_aap_verify_ssl }}"
+    status_code: [200, 202, 204]
+  when:
+    - portal_oauth_existing.json.results | length > 0
+    - portal_existing_secret.resources | length == 0
+  no_log: true
+
+- name: Create the portal OAuth application
+  ansible.builtin.uri:
+    url: "{{ portal_aap_host }}/api/gateway/v1/applications/"
+    method: POST
+    headers: "{{ portal_aap_headers }}"
+    url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+    url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+    force_basic_auth: "{{ portal_aap_basic }}"
+    validate_certs: "{{ portal_aap_verify_ssl }}"
+    body_format: json
+    body:
+      name: "{{ portal_oauth_app_name }}"
+      description: Ansible automation portal sign-in (managed by APD)
+      organization: "{{ portal_aap_org.json.results[0].id }}"
+      client_type: confidential
+      authorization_grant_type: authorization-code
+      redirect_uris: "{{ portal_redirect_uri }}"
+    status_code: [200, 201]
+  register: portal_oauth_created
+  when: (portal_oauth_existing.json.results | length == 0) or (portal_existing_secret.resources | length == 0)
+  no_log: true
+
+- name: Record credentials of a newly created application
+  ansible.builtin.set_fact:
+    portal_oauth_app_id: "{{ portal_oauth_created.json.id }}"
+    portal_oauth_client_id: "{{ portal_oauth_created.json.client_id }}"
+    portal_oauth_client_secret: "{{ portal_oauth_created.json.client_secret }}"
+  when: portal_oauth_created is not skipped
+  no_log: true
+
+- name: Reuse credentials of the existing application
+  when: portal_oauth_created is skipped
+  no_log: true
+  block:
+    - name: Record existing application details
+      ansible.builtin.set_fact:
+        portal_oauth_app_id: "{{ portal_oauth_existing.json.results[0].id }}"
+        portal_oauth_client_id: "{{ portal_oauth_existing.json.results[0].client_id }}"
+        portal_oauth_client_secret: "{{ portal_existing_secret.resources[0].data['oauth-client-secret'] | b64decode }}"
+
+    - name: Update the redirect URI on the existing application
+      ansible.builtin.uri:
+        url: "{{ portal_aap_host }}/api/gateway/v1/applications/{{ portal_oauth_app_id }}/"
+        method: PATCH
+        headers: "{{ portal_aap_headers }}"
+        url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+        url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+        force_basic_auth: "{{ portal_aap_basic }}"
+        validate_certs: "{{ portal_aap_verify_ssl }}"
+        body_format: json
+        body:
+          redirect_uris: "{{ portal_redirect_uri }}"
+        status_code: [200]

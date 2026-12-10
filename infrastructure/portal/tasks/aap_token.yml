@@ -1,0 +1,34 @@
+---
+# Mint a dedicated write-scoped token for portal catalog sync, or fall back to
+# the injected token. Reuses a token already stored in the portal Secret.
+- name: Reuse the catalog-sync token from an existing portal Secret
+  ansible.builtin.set_fact:
+    portal_aap_token: "{{ portal_existing_secret.resources[0].data['aap-token'] | b64decode }}"
+  when:
+    - portal_existing_secret.resources | length > 0
+    - portal_existing_secret.resources[0].data['aap-token'] is defined
+  no_log: true
+
+- name: Mint a write-scoped AAP token for catalog sync
+  ansible.builtin.uri:
+    url: "{{ portal_aap_host }}/api/gateway/v1/tokens/"
+    method: POST
+    headers: "{{ portal_aap_headers }}"
+    url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+    url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+    force_basic_auth: "{{ portal_aap_basic }}"
+    validate_certs: "{{ portal_aap_verify_ssl }}"
+    body_format: json
+    body:
+      description: "{{ portal_token_description }}"
+      scope: write
+    status_code: [200, 201]
+  register: portal_minted_token
+  when: portal_aap_token | default('') | length == 0
+  no_log: true
+
+- name: Record the minted token
+  ansible.builtin.set_fact:
+    portal_aap_token: "{{ portal_minted_token.json.token }}"
+  when: portal_minted_token is not skipped
+  no_log: true

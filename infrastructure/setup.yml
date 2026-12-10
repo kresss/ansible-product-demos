@@ -16,6 +16,39 @@ controller_credential_types:
     injectors:
       extra_vars:
         rosa_token: !unsafe '{{ rosa_token }}'
+  - name: Ansible Portal Registry
+    description: >-
+      registry.redhat.io service-account credentials for the automation portal
+      plugin registry, plus optional GitHub/GitLab OAuth app details for SCM.
+    kind: cloud
+    inputs:
+      fields:
+        - id: portal_registry_username
+          type: string
+          label: Registry service account username
+          help_text: >-
+            Create a registry service account at
+            https://access.redhat.com/terms-based-registry/ (format 12345678|name).
+        - id: portal_registry_password
+          type: string
+          label: Registry service account token
+          secret: true
+        - id: portal_scm_client_id
+          type: string
+          label: SCM OAuth client ID (optional)
+        - id: portal_scm_client_secret
+          type: string
+          label: SCM OAuth client secret (optional)
+          secret: true
+      required:
+        - portal_registry_username
+        - portal_registry_password
+    injectors:
+      extra_vars:
+        portal_registry_username: !unsafe '{{ portal_registry_username }}'
+        portal_registry_password: !unsafe '{{ portal_registry_password }}'
+        portal_scm_client_id: !unsafe '{{ portal_scm_client_id | default("") }}'
+        portal_scm_client_secret: !unsafe '{{ portal_scm_client_secret | default("") }}'
   - name: Mattermost
     description: >-
       Mattermost chat endpoint for AO Notify Chatroom and other demos.
@@ -225,6 +258,17 @@ controller_credentials:
       host: CHANGEME
       bearer_token: CHANGEME
       verify_ssl: false
+  - name: Ansible Portal Registry
+    credential_type: Ansible Portal Registry
+    organization: Ansible Product Demos (APD)
+    description: >-
+      registry.redhat.io service account for the automation portal plugin
+      registry. Replace the placeholders before deploying the portal.
+    update_secrets: false
+    state: exists
+    inputs:
+      portal_registry_username: REPLACEME
+      portal_registry_password: REPLACEME
 
 controller_execution_environments:
   - name: ROSA Lifecycle EE
@@ -508,6 +552,88 @@ controller_templates:
       - OpenShift Credential
       - AAP Credential
       - LiteMaaS
+
+  - name: Infrastructure | Ansible Portal | Preflight
+    description: >-
+      Checks the OpenShift cluster, the portal operator catalog entry, AAP
+      gateway reachability and plugin registry credentials before deploying
+      the Ansible automation portal.
+    labels:
+      - infrastructure
+      - openshift
+    job_type: run
+    inventory: Ansible Product Demos Inventory
+    project: "Ansible Product Demos"
+    playbook: "infrastructure/portal/preflight.yml"
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    ask_variables_on_launch: true
+    credentials:
+      - OpenShift Credential
+      - AAP Credential
+      - Ansible Portal Registry
+
+  - name: Infrastructure | Ansible Portal | Install
+    description: >-
+      Installs the automation portal operator on an existing OpenShift cluster,
+      creates the AAP OAuth application and catalog-sync token, creates the
+      portal Secrets and instance, then points the OAuth redirect URI at the
+      portal Route.
+    labels:
+      - infrastructure
+      - openshift
+    job_type: run
+    inventory: Ansible Product Demos Inventory
+    project: "Ansible Product Demos"
+    playbook: "infrastructure/portal/install.yml"
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    timeout: 3600
+    ask_variables_on_launch: true
+    credentials:
+      - OpenShift Credential
+      - AAP Credential
+      - Ansible Portal Registry
+
+  - name: Infrastructure | Ansible Portal | Validate
+    description: >-
+      Confirms the portal Route answers, portal pods are ready and the AAP
+      OAuth redirect URI matches the portal URL.
+    labels:
+      - infrastructure
+      - openshift
+    job_type: run
+    inventory: Ansible Product Demos Inventory
+    project: "Ansible Product Demos"
+    playbook: "infrastructure/portal/validate.yml"
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    ask_variables_on_launch: true
+    credentials:
+      - OpenShift Credential
+      - AAP Credential
+
+  - name: Infrastructure | Ansible Portal | Uninstall
+    description: >-
+      Removes the portal instance, its AAP OAuth application and token, and
+      the portal namespace. Optionally removes the operator subscription.
+    labels:
+      - infrastructure
+      - openshift
+    job_type: run
+    inventory: Ansible Product Demos Inventory
+    project: "Ansible Product Demos"
+    playbook: "infrastructure/portal/uninstall.yml"
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    ask_variables_on_launch: true
+    credentials:
+      - OpenShift Credential
+      - AAP Credential
 
   - name: Infrastructure | HashiCorp Vault
     labels:
@@ -1654,3 +1780,42 @@ controller_workflows:
             name: Ansible Product Demos (APD)
             type: organization
           type: job_template
+
+  - name: Infrastructure | Ansible Portal - Deploy
+    description: >-
+      Deploys the Ansible automation portal on an existing OpenShift cluster
+      with the portal operator and wires it to the deployed AAP: Preflight,
+      Install, then Validate.
+    labels:
+      - infrastructure
+      - openshift
+    organization: Ansible Product Demos (APD)
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    simplified_workflow_nodes:
+      - identifier: Preflight
+        unified_job_template: Infrastructure | Ansible Portal | Preflight
+        success_nodes:
+          - Install
+      - identifier: Install
+        unified_job_template: Infrastructure | Ansible Portal | Install
+        success_nodes:
+          - Validate
+      - identifier: Validate
+        unified_job_template: Infrastructure | Ansible Portal | Validate
+
+  - name: Infrastructure | Ansible Portal - Teardown
+    description: >-
+      Removes the Ansible automation portal from OpenShift and deletes its AAP
+      OAuth application and token. AAP itself is not modified.
+    labels:
+      - infrastructure
+      - openshift
+    organization: Ansible Product Demos (APD)
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    simplified_workflow_nodes:
+      - identifier: Uninstall
+        unified_job_template: Infrastructure | Ansible Portal | Uninstall

@@ -1,0 +1,77 @@
+---
+- name: Validate the Ansible automation portal deployment
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    portal_namespace: automation-portal
+    portal_oauth_app_name: APD Ansible Automation Portal
+
+  tasks:
+    - name: Resolve AAP connection settings
+      ansible.builtin.include_tasks: tasks/aap_common.yml
+
+    - name: Find the portal Route
+      kubernetes.core.k8s_info:
+        api_version: route.openshift.io/v1
+        kind: Route
+        namespace: "{{ portal_namespace }}"
+      register: portal_routes
+      failed_when: portal_routes.resources | default([]) | length == 0
+
+    - name: Resolve the portal host
+      ansible.builtin.set_fact:
+        portal_host: >-
+          {{
+            (portal_routes.resources
+              | selectattr('metadata.name', 'search', 'portal') | list
+              | default(portal_routes.resources, true)
+              | first).spec.host
+          }}
+
+    - name: Wait for the portal to answer over HTTPS
+      ansible.builtin.uri:
+        url: "https://{{ portal_host }}/"
+        validate_certs: false
+        status_code: [200, 301, 302]
+      register: portal_http
+      retries: 30
+      delay: 10
+      until: portal_http.status is defined and portal_http.status in [200, 301, 302]
+
+    - name: Check portal pods are ready
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Pod
+        namespace: "{{ portal_namespace }}"
+      register: portal_pods
+
+    - name: Require every pod to be Running or Succeeded
+      ansible.builtin.assert:
+        that:
+          - portal_pods.resources | length > 0
+          - portal_pods.resources | map(attribute='status.phase') | reject('in', ['Running', 'Succeeded']) | list | length == 0
+        fail_msg: Some portal pods are not ready.
+
+    - name: Check the AAP OAuth redirect URI matches the Route
+      ansible.builtin.uri:
+        url: "{{ portal_aap_host }}/api/gateway/v1/applications/?name={{ portal_oauth_app_name | urlencode }}"
+        headers: "{{ portal_aap_headers }}"
+        url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+        url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+        force_basic_auth: "{{ portal_aap_basic }}"
+        validate_certs: "{{ portal_aap_verify_ssl }}"
+      register: portal_app
+      no_log: true
+
+    - name: Require the redirect URI to point at the portal
+      ansible.builtin.assert:
+        that:
+          - portal_app.json.results | length == 1
+          - portal_host in portal_app.json.results[0].redirect_uris
+        fail_msg: The AAP OAuth application redirect URI does not match the portal Route.
+
+    - name: Report success
+      ansible.builtin.debug:
+        msg: "Portal is healthy at https://{{ portal_host }}"

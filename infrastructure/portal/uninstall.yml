@@ -1,0 +1,138 @@
+---
+- name: Remove the Ansible automation portal
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    portal_namespace: automation-portal
+    portal_uninstall_operator: false
+    portal_oauth_app_name: APD Ansible Automation Portal
+    portal_token_description: APD Ansible automation portal catalog sync
+    portal_delete_retries: 36
+
+  tasks:
+    - name: Verify OpenShift credential variables are set
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'K8S_AUTH_HOST') | length > 0
+          - lookup('env', 'K8S_AUTH_API_KEY') | length > 0
+        fail_msg: Attach the OpenShift Credential to this job template.
+
+    - name: Resolve AAP connection settings
+      ansible.builtin.include_tasks: tasks/aap_common.yml
+
+    - name: Find the portal CRDs owned by the operator
+      kubernetes.core.k8s_info:
+        api_version: operators.coreos.com/v1alpha1
+        kind: ClusterServiceVersion
+        namespace: "{{ portal_namespace }}"
+      register: portal_csvs
+
+    - name: Delete portal instances
+      kubernetes.core.k8s:
+        state: absent
+        api_version: "{{ item.name.split('.', 1)[1] }}/{{ item.version }}"
+        kind: "{{ item.kind }}"
+        namespace: "{{ portal_namespace }}"
+        delete_all: true
+        wait: true
+        wait_timeout: 300
+      loop: >-
+        {{
+          portal_csvs.resources
+          | map(attribute='spec.customresourcedefinitions.owned') | flatten
+          | selectattr('kind', 'search', '(?i)portal') | list
+        }}
+      loop_control:
+        label: "{{ item.kind }}"
+
+    - name: Find the portal OAuth application
+      ansible.builtin.uri:
+        url: "{{ portal_aap_host }}/api/gateway/v1/applications/?name={{ portal_oauth_app_name | urlencode }}"
+        headers: "{{ portal_aap_headers }}"
+        url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+        url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+        force_basic_auth: "{{ portal_aap_basic }}"
+        validate_certs: "{{ portal_aap_verify_ssl }}"
+      register: portal_app
+      no_log: true
+
+    - name: Delete the portal OAuth application
+      ansible.builtin.uri:
+        url: "{{ portal_aap_host }}/api/gateway/v1/applications/{{ item.id }}/"
+        method: DELETE
+        headers: "{{ portal_aap_headers }}"
+        url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+        url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+        force_basic_auth: "{{ portal_aap_basic }}"
+        validate_certs: "{{ portal_aap_verify_ssl }}"
+        status_code: [200, 202, 204]
+      loop: "{{ portal_app.json.results }}"
+      loop_control:
+        label: "{{ item.name }}"
+      no_log: true
+
+    - name: Find the catalog-sync token
+      ansible.builtin.uri:
+        url: "{{ portal_aap_host }}/api/gateway/v1/tokens/?description={{ portal_token_description | urlencode }}"
+        headers: "{{ portal_aap_headers }}"
+        url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+        url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+        force_basic_auth: "{{ portal_aap_basic }}"
+        validate_certs: "{{ portal_aap_verify_ssl }}"
+      register: portal_tokens
+      no_log: true
+
+    - name: Delete the catalog-sync token
+      ansible.builtin.uri:
+        url: "{{ portal_aap_host }}/api/gateway/v1/tokens/{{ item.id }}/"
+        method: DELETE
+        headers: "{{ portal_aap_headers }}"
+        url_username: "{{ portal_aap_username if portal_aap_basic else omit }}"
+        url_password: "{{ portal_aap_password if portal_aap_basic else omit }}"
+        force_basic_auth: "{{ portal_aap_basic }}"
+        validate_certs: "{{ portal_aap_verify_ssl }}"
+        status_code: [200, 202, 204]
+      loop: "{{ portal_tokens.json.results }}"
+      loop_control:
+        label: "token {{ item.id }}"
+      no_log: true
+
+    - name: Remove the operator subscription and CSV
+      when: portal_uninstall_operator | bool
+      block:
+        - name: Delete Subscriptions
+          kubernetes.core.k8s:
+            state: absent
+            api_version: operators.coreos.com/v1alpha1
+            kind: Subscription
+            namespace: "{{ portal_namespace }}"
+            delete_all: true
+
+        - name: Delete ClusterServiceVersions
+          kubernetes.core.k8s:
+            state: absent
+            api_version: operators.coreos.com/v1alpha1
+            kind: ClusterServiceVersion
+            namespace: "{{ portal_namespace }}"
+            delete_all: true
+
+    - name: Delete the portal namespace
+      kubernetes.core.k8s:
+        state: absent
+        api_version: v1
+        kind: Namespace
+        name: "{{ portal_namespace }}"
+        wait: true
+        wait_timeout: 600
+
+    - name: Confirm the namespace is gone
+      kubernetes.core.k8s_info:
+        api_version: v1
+        kind: Namespace
+        name: "{{ portal_namespace }}"
+      register: portal_ns
+      retries: "{{ portal_delete_retries }}"
+      delay: 10
+      until: portal_ns.resources | default([]) | length == 0

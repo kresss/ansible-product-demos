@@ -1,0 +1,36 @@
+---
+# Find the automation portal operator package in the cluster catalogs.
+# Override with portal_operator_package / portal_operator_channel when needed.
+- name: List operator packages
+  kubernetes.core.k8s_info:
+    api_version: packages.operators.coreos.com/v1
+    kind: PackageManifest
+    namespace: openshift-marketplace
+  register: portal_packagemanifests
+
+- name: Select the portal operator package
+  ansible.builtin.set_fact:
+    portal_pkg: >-
+      {{
+        (portal_packagemanifests.resources | default([]))
+        | selectattr('metadata.name', 'search',
+            ('^' ~ portal_operator_package ~ '$') if portal_operator_package | length > 0 else 'portal')
+        | list | first | default({}, true)
+      }}
+
+- name: Require the portal operator to be available in a catalog
+  ansible.builtin.assert:
+    that:
+      - portal_pkg | length > 0
+    fail_msg: >-
+      No operator package matching
+      '{{ portal_operator_package | default('*portal*', true) }}' was found in
+      openshift-marketplace. Check the cluster's redhat-operators catalog and
+      OpenShift version, or set portal_operator_package explicitly.
+
+- name: Resolve operator subscription settings
+  ansible.builtin.set_fact:
+    portal_pkg_name: "{{ portal_pkg.metadata.name }}"
+    portal_pkg_channel: "{{ portal_operator_channel if portal_operator_channel | length > 0 else portal_pkg.status.defaultChannel }}"
+    portal_pkg_source: "{{ portal_pkg.status.catalogSource }}"
+    portal_pkg_source_ns: "{{ portal_pkg.status.catalogSourceNamespace }}"

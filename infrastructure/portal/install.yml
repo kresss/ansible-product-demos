@@ -1,0 +1,205 @@
+---
+- name: Install the Ansible automation portal via the portal operator
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    portal_namespace: automation-portal
+    portal_instance_name: automation-portal
+    portal_operator_package: ""
+    portal_operator_channel: ""
+    portal_operator_install_timeout: 600
+    portal_aap_org_name: Default
+    portal_oauth_app_name: APD Ansible Automation Portal
+    portal_token_description: APD Ansible automation portal catalog sync
+    portal_aap_secret_name: secrets-rhaap-portal
+    portal_registry_secret_name: secrets-rhaap-registry
+    portal_scm_secret_name: secrets-scm
+    portal_title: Ansible automation portal
+    portal_registry_host: registry.redhat.io
+    portal_registry_username: REPLACEME
+    portal_registry_password: REPLACEME
+    portal_scm_client_id: ""
+    portal_scm_client_secret: ""
+    portal_cr_kind: ""
+    portal_cr_api_version: ""
+    portal_redirect_placeholder: https://portal.invalid/api/auth/rhaap/handler/frame
+    portal_cr_spec:
+      title: "{{ portal_title }}"
+      aapSecret: "{{ portal_aap_secret_name }}"
+      pluginRegistrySecret: "{{ portal_registry_secret_name }}"
+      scmSecret: "{{ portal_scm_secret_name }}"
+
+  tasks:
+    - name: Verify OpenShift credential variables are set
+      ansible.builtin.assert:
+        that:
+          - lookup('env', 'K8S_AUTH_HOST') | length > 0
+          - lookup('env', 'K8S_AUTH_API_KEY') | length > 0
+        fail_msg: Attach the OpenShift Credential to this job template.
+
+    - name: Discover the portal operator package
+      ansible.builtin.include_tasks: tasks/discover_operator.yml
+
+    - name: Resolve AAP connection settings
+      ansible.builtin.include_tasks: tasks/aap_common.yml
+
+    - name: Create namespace, OperatorGroup and Subscription
+      kubernetes.core.k8s:
+        state: present
+        definition: "{{ item }}"
+      loop:
+        - apiVersion: v1
+          kind: Namespace
+          metadata:
+            name: "{{ portal_namespace }}"
+        - apiVersion: operators.coreos.com/v1
+          kind: OperatorGroup
+          metadata:
+            name: "{{ portal_namespace }}-og"
+            namespace: "{{ portal_namespace }}"
+          spec:
+            targetNamespaces:
+              - "{{ portal_namespace }}"
+        - apiVersion: operators.coreos.com/v1alpha1
+          kind: Subscription
+          metadata:
+            name: "{{ portal_pkg_name }}"
+            namespace: "{{ portal_namespace }}"
+          spec:
+            name: "{{ portal_pkg_name }}"
+            channel: "{{ portal_pkg_channel }}"
+            source: "{{ portal_pkg_source }}"
+            sourceNamespace: "{{ portal_pkg_source_ns }}"
+            installPlanApproval: Automatic
+
+    - name: Wait for the operator ClusterServiceVersion to succeed
+      kubernetes.core.k8s_info:
+        api_version: operators.coreos.com/v1alpha1
+        kind: ClusterServiceVersion
+        namespace: "{{ portal_namespace }}"
+      register: portal_csvs
+      retries: "{{ (portal_operator_install_timeout | int / 10) | int }}"
+      delay: 10
+      until: >-
+        portal_csvs.resources | default([])
+        | selectattr('metadata.name', 'search', portal_pkg_name)
+        | selectattr('status.phase', 'defined')
+        | selectattr('status.phase', 'equalto', 'Succeeded')
+        | list | length > 0
+
+    - name: Read the portal CR kind from the installed CSV
+      ansible.builtin.set_fact:
+        portal_csv_owned: >-
+          {{
+            (portal_csvs.resources
+              | selectattr('metadata.name', 'search', portal_pkg_name)
+              | first).spec.customresourcedefinitions.owned
+          }}
+
+    - name: Select the portal custom resource definition
+      ansible.builtin.set_fact:
+        portal_cr_kind: "{{ portal_cr_kind if portal_cr_kind | length > 0 else (portal_csv_owned | selectattr('kind', 'search', '(?i)portal') | first).kind }}"
+        portal_cr_api_version: >-
+          {{
+            portal_cr_api_version if portal_cr_api_version | length > 0
+            else (portal_csv_owned | selectattr('kind', 'search', '(?i)portal') | first).name.split('.', 1)[1]
+                 ~ '/' ~ (portal_csv_owned | selectattr('kind', 'search', '(?i)portal') | first).version
+          }}
+
+    - name: Show the portal CR that will be created
+      ansible.builtin.debug:
+        msg: "{{ portal_cr_api_version }} {{ portal_cr_kind }}"
+
+    - name: Create or update the portal OAuth application
+      ansible.builtin.include_tasks: tasks/aap_oauth_app.yml
+      vars:
+        portal_redirect_uri: "{{ portal_redirect_placeholder }}"
+
+    - name: Prepare the catalog-sync token
+      ansible.builtin.include_tasks: tasks/aap_token.yml
+
+    - name: Create portal Secrets
+      kubernetes.core.k8s:
+        state: present
+        definition: "{{ item }}"
+      no_log: true
+      loop:
+        - apiVersion: v1
+          kind: Secret
+          metadata:
+            name: "{{ portal_aap_secret_name }}"
+            namespace: "{{ portal_namespace }}"
+          type: Opaque
+          stringData:
+            aap-host-url: "{{ portal_aap_host }}"
+            oauth-client-id: "{{ portal_oauth_client_id }}"
+            oauth-client-secret: "{{ portal_oauth_client_secret }}"
+            aap-token: "{{ portal_aap_token }}"
+        - apiVersion: v1
+          kind: Secret
+          metadata:
+            name: "{{ portal_registry_secret_name }}"
+            namespace: "{{ portal_namespace }}"
+          type: kubernetes.io/dockerconfigjson
+          stringData:
+            .dockerconfigjson: >-
+              {{
+                {'auths': {portal_registry_host: {
+                  'username': portal_registry_username,
+                  'password': portal_registry_password,
+                  'auth': (portal_registry_username ~ ':' ~ portal_registry_password) | b64encode}}}
+                | to_json
+              }}
+        - apiVersion: v1
+          kind: Secret
+          metadata:
+            name: "{{ portal_scm_secret_name }}"
+            namespace: "{{ portal_namespace }}"
+          type: Opaque
+          stringData:
+            client-id: "{{ portal_scm_client_id }}"
+            client-secret: "{{ portal_scm_client_secret }}"
+
+    - name: Create the portal instance
+      kubernetes.core.k8s:
+        state: present
+        template: portal_cr.yml.j2
+
+    - name: Wait for the portal Route
+      kubernetes.core.k8s_info:
+        api_version: route.openshift.io/v1
+        kind: Route
+        namespace: "{{ portal_namespace }}"
+      register: portal_routes
+      retries: 60
+      delay: 10
+      until: >-
+        portal_routes.resources | default([])
+        | selectattr('spec.host', 'defined') | list | length > 0
+
+    - name: Resolve the portal URL
+      ansible.builtin.set_fact:
+        portal_host: >-
+          {{
+            (portal_routes.resources
+              | selectattr('metadata.name', 'search', 'portal')
+              | selectattr('spec.host', 'defined') | list
+              | default(portal_routes.resources, true)
+              | first).spec.host
+          }}
+
+    - name: Point the OAuth application at the real portal URL
+      ansible.builtin.include_tasks: tasks/aap_oauth_app.yml
+      vars:
+        portal_redirect_uri: "https://{{ portal_host }}/api/auth/rhaap/handler/frame"
+
+    - name: Publish the portal URL
+      ansible.builtin.set_stats:
+        data:
+          portal_url: "https://{{ portal_host }}"
+
+    - name: Show the portal URL
+      ansible.builtin.debug:
+        msg: "Ansible automation portal: https://{{ portal_host }}"

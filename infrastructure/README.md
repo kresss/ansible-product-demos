@@ -33,6 +33,24 @@ Detect unauthorized changes to `/etc/ssh/sshd_config` via Linux audit, route eve
 | **ROSA ǀ Wait for Ready** | Polls cluster status until ready (~30-45 min, timeout 90 min), then creates cluster-admin credentials |
 | **ROSA ǀ Destroy Cluster** | Destroys the cluster, STS operator roles, and OIDC provider; safe to run if cluster is already gone |
 
+### Ansible Automation Portal (OpenShift)
+
+#### Workflows
+
+| Workflow | Description |
+|----------|-------------|
+| [**Ansible Portal - Deploy**](docs/ansible-portal.md) | Installs the automation portal operator on an existing OpenShift cluster and wires the portal to AAP (Preflight, Install, Validate) |
+| **Ansible Portal - Teardown** | Removes the portal, its AAP OAuth application and token, and the namespace |
+
+#### Jobs
+
+| Job Template | Description |
+|--------------|-------------|
+| **Infrastructure ǀ Ansible Portal ǀ Preflight** | Checks the cluster, operator catalog, AAP reachability and registry credentials |
+| **Infrastructure ǀ Ansible Portal ǀ Install** | Installs the operator, creates the OAuth application, Secrets and portal instance |
+| **Infrastructure ǀ Ansible Portal ǀ Validate** | Verifies the Route, pods and OAuth redirect URI |
+| **Infrastructure ǀ Ansible Portal ǀ Uninstall** | Removes the portal and its AAP integration |
+
 ### HashiCorp Vault
 
 #### Jobs

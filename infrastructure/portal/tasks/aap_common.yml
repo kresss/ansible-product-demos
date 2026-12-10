@@ -1,0 +1,37 @@
+---
+# Resolve AAP gateway connection details from the attached AAP Credential.
+- name: Resolve AAP connection settings from the environment
+  ansible.builtin.set_fact:
+    portal_aap_host: >-
+      {{
+        (lookup('env', 'CONTROLLER_HOST') | default('', true))
+        | regex_replace('/+$', '')
+      }}
+    portal_aap_token_in: "{{ lookup('env', 'CONTROLLER_OAUTH_TOKEN') | default('', true) }}"
+    portal_aap_username: "{{ lookup('env', 'CONTROLLER_USERNAME') | default('', true) }}"
+    portal_aap_password: "{{ lookup('env', 'CONTROLLER_PASSWORD') | default('', true) }}"
+    portal_aap_verify_ssl: "{{ (lookup('env', 'CONTROLLER_VERIFY_SSL') | default('false', true)) | bool }}"
+  no_log: true
+
+- name: Require an AAP host and credentials
+  ansible.builtin.assert:
+    that:
+      - portal_aap_host | length > 0
+      - (portal_aap_token_in | length > 0) or (portal_aap_username | length > 0 and portal_aap_password | length > 0)
+    fail_msg: >-
+      Attach an AAP Credential that provides CONTROLLER_HOST and either
+      CONTROLLER_OAUTH_TOKEN or CONTROLLER_USERNAME and CONTROLLER_PASSWORD.
+
+- name: Add a scheme to the AAP host when missing
+  ansible.builtin.set_fact:
+    portal_aap_host: "{{ portal_aap_host if portal_aap_host is match('https?://') else 'https://' ~ portal_aap_host }}"
+
+- name: Build AAP request authentication
+  ansible.builtin.set_fact:
+    portal_aap_headers: >-
+      {{
+        {'Authorization': 'Bearer ' ~ portal_aap_token_in}
+        if portal_aap_token_in | length > 0 else {}
+      }}
+    portal_aap_basic: "{{ portal_aap_token_in | length == 0 }}"
+  no_log: true

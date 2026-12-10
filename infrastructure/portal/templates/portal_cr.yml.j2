@@ -1,0 +1,10 @@
+# NOTE: kind/apiVersion are read from the installed operator CSV; spec is a
+# best-effort default. Verify spec against the AAP 2.7 "Install Ansible
+# automation portal using the automation portal operator" guide, or override
+# with portal_cr_spec.
+apiVersion: {{ portal_cr_api_version }}
+kind: {{ portal_cr_kind }}
+metadata:
+  name: {{ portal_instance_name }}
+  namespace: {{ portal_namespace }}
+spec: {{ portal_cr_spec | to_json }}
