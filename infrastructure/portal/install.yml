@@ -14,7 +14,7 @@
     portal_oauth_app_name: APD Ansible Automation Portal
     portal_token_description: APD Ansible automation portal catalog sync
     portal_aap_secret_name: secrets-rhaap-portal
-    portal_registry_secret_name: secrets-rhaap-registry
+    portal_registry_secret_name: automation-portal-registry-auth
     portal_scm_secret_name: secrets-scm
     portal_title: Ansible automation portal
     portal_registry_host: registry.redhat.io
@@ -150,9 +150,9 @@
           metadata:
             name: "{{ portal_registry_secret_name }}"
             namespace: "{{ portal_namespace }}"
-          type: kubernetes.io/dockerconfigjson
+          type: Opaque
           stringData:
-            .dockerconfigjson: >-
+            auth.json: >-
               {{
                 {'auths': {portal_registry_host: {
                   'username': portal_registry_username,
