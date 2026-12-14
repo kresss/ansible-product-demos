@@ -162,44 +162,44 @@
             client-id: "{{ portal_scm_client_id }}"
             client-secret: "{{ portal_scm_client_secret }}"
 
-    - name: Create the portal instance
-      kubernetes.core.k8s:
-        state: present
-        template: portal_cr.yml.j2
-
-    - name: Wait for the portal Route
-      kubernetes.core.k8s_info:
-        api_version: route.openshift.io/v1
-        kind: Route
-        namespace: "{{ portal_namespace }}"
-      register: portal_routes
-      retries: 60
-      delay: 10
-      until: >-
-        portal_routes.resources | default([])
-        | selectattr('spec.host', 'defined') | list | length > 0
-
-    - name: Resolve the portal URL
-      ansible.builtin.set_fact:
-        portal_host: >-
-          {{
-            (portal_routes.resources
-              | selectattr('metadata.name', 'search', 'portal')
-              | selectattr('spec.host', 'defined') | list
-              | default(portal_routes.resources, true)
-              | first).spec.host
-          }}
-
-    - name: Point the OAuth application at the real portal URL
-      ansible.builtin.include_tasks: tasks/aap_oauth_app.yml
-      vars:
-        portal_redirect_uri: "https://{{ portal_host }}/api/auth/rhaap/handler/frame"
-
-    - name: Publish the portal URL
-      ansible.builtin.set_stats:
-        data:
-          portal_url: "https://{{ portal_host }}"
-
-    - name: Show the portal URL
-      ansible.builtin.debug:
-        msg: "Ansible automation portal: https://{{ portal_host }}"
+#    - name: Create the portal instance
+#      kubernetes.core.k8s:
+#        state: present
+#        template: portal_cr.yml.j2
+#
+#    - name: Wait for the portal Route
+#      kubernetes.core.k8s_info:
+#        api_version: route.openshift.io/v1
+#        kind: Route
+#        namespace: "{{ portal_namespace }}"
+#      register: portal_routes
+#      retries: 60
+#      delay: 10
+#      until: >-
+#        portal_routes.resources | default([])
+#        | selectattr('spec.host', 'defined') | list | length > 0
+#
+#    - name: Resolve the portal URL
+#      ansible.builtin.set_fact:
+#        portal_host: >-
+#          {{
+#            (portal_routes.resources
+#              | selectattr('metadata.name', 'search', 'portal')
+#              | selectattr('spec.host', 'defined') | list
+#              | default(portal_routes.resources, true)
+#              | first).spec.host
+#          }}
+#
+#    - name: Point the OAuth application at the real portal URL
+#      ansible.builtin.include_tasks: tasks/aap_oauth_app.yml
+#      vars:
+#        portal_redirect_uri: "https://{{ portal_host }}/api/auth/rhaap/handler/frame"
+#
+#    - name: Publish the portal URL
+#      ansible.builtin.set_stats:
+#        data:
+#          portal_url: "https://{{ portal_host }}"
+#
+#    - name: Show the portal URL
+#      ansible.builtin.debug:
+#        msg: "Ansible automation portal: https://{{ portal_host }}"
