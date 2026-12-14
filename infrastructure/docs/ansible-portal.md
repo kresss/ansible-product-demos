@@ -28,7 +28,10 @@ The jobs take extra variables at launch (no survey). Defaults work for most labs
 | `portal_operator_package` | auto-discovered | Operator package name when more than one match |
 | `portal_operator_channel` | catalog default | Operator subscription channel |
 | `portal_aap_org_name` | `Default` | AAP organization that owns the OAuth application |
-| `portal_cr_spec` | operator defaults | Override the portal custom resource spec |
+| `portal_orgs` | AAP org name | AAP organizations the portal catalog syncs |
+| `portal_admin_users` / `portal_super_users` | `user:default/admin` | Portal RBAC admins and super users |
+| `portal_image_tag` | `1.10` | Portal (RHDH hub) image tag |
+| `portal_devtools_registry` / `portal_devtools_repository` / `portal_devtools_tag` | `registry.redhat.io` / `ansible-automation-platform-27/ansible-dev-tools-rhel9` / `latest` | Ansible dev tools image |
 | `portal_uninstall_operator` | `false` | Teardown only: also remove the operator subscription |
 
 ## Job templates

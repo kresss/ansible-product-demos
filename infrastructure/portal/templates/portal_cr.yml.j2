@@ -1,10 +1,69 @@
-# NOTE: kind/apiVersion are read from the installed operator CSV; spec is a
-# best-effort default. Verify spec against the AAP 2.7 "Install Ansible
-# automation portal using the automation portal operator" guide, or override
-# with portal_cr_spec.
 apiVersion: {{ portal_cr_api_version }}
 kind: {{ portal_cr_kind }}
 metadata:
   name: {{ portal_instance_name }}
   namespace: {{ portal_namespace }}
-spec: {{ portal_cr_spec | to_json }}
+spec:
+  plugins:
+    catalog:
+      syncInterval: {{ portal_catalog_sync_interval }}
+      enabled: true
+      gitContents:
+        enabled: false
+        providers:
+          github: []
+          gitlab: []
+      orgs: {{ portal_orgs | to_json }}
+      collections:
+        enabled: false
+        repositories:
+          - rh-certified
+          - validated
+          - published
+      multiOrgEnabled: false
+      jobTemplates:
+        enabled: true
+    registry: {{ portal_registry_host }}
+  permissions:
+    adminUsers: {{ portal_admin_users | to_json }}
+    enabled: true
+    superUsers: {{ portal_super_users | to_json }}
+  deployment:
+    route:
+      enabled: true
+    image:
+      registry: {{ portal_registry_host }}
+      repository: {{ portal_image_repository }}
+      tag: '{{ portal_image_tag }}'
+    replicas: 1
+  devtools:
+    enabled: true
+    image:
+      registry: {{ portal_devtools_registry }}
+      repository: {{ portal_devtools_repository }}
+      tag: '{{ portal_devtools_tag }}'
+  auth:
+    providers:
+      github:
+        enabled: false
+      gitlab:
+        enabled: false
+  aap:
+    checkSSL: {{ portal_aap_verify_ssl | bool | lower }}
+    credentials:
+      secretRef: {{ portal_aap_secret_name }}
+  database:
+    enableLocalDb: true
+  branding:
+    customerSupportURL: https://access.redhat.com/support
+    title: {{ portal_title }}
+  scm:
+    credentials:
+      secretRef: {{ portal_scm_secret_name }}
+    github:
+      authType: app
+      enabled: false
+      host: github.com
+    gitlab:
+      enabled: false
+      host: gitlab.com
