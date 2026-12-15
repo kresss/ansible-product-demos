@@ -146,83 +146,76 @@
           Host '{{ posture_report_host }}' is not in the inventory. Run
           Deploy Cloud Stack in AWS and sync the AWS Inventory first.
 
-    - name: Install Apache on the report host
-      ansible.builtin.dnf:
-        name: httpd
-        state: present
-      become: true
+    - name: Set up Apache on the report host and copy the reports
       delegate_to: "{{ posture_report_host }}"
+      become: true
+      vars:
+        # A delegated task inherits localhost's interpreter, which is the
+        # execution environment's Python and has no dnf bindings. Use the
+        # report host's own interpreter instead.
+        ansible_python_interpreter: "{{ hostvars[posture_report_host].ansible_python_interpreter | default('auto_silent') }}"
+      block:
+        - name: Install Apache on the report host
+          ansible.builtin.dnf:
+            name: httpd
+            state: present
 
-    - name: Find the ports Apache already listens on
-      ansible.builtin.shell:
-        cmd: set -o pipefail; grep -rhE '^Listen ' /etc/httpd/conf /etc/httpd/conf.d | awk '{print $2}' || true
-        executable: /bin/bash
-      register: posture_listen
-      changed_when: false
-      become: true
-      delegate_to: "{{ posture_report_host }}"
+        - name: Find the ports Apache already listens on
+          ansible.builtin.shell:
+            cmd: set -o pipefail; grep -rhE '^Listen ' /etc/httpd/conf /etc/httpd/conf.d | awk '{print $2}' || true
+            executable: /bin/bash
+          register: posture_listen
+          changed_when: false
 
-    - name: Add a listener for the report port when Apache is not on it
-      ansible.builtin.copy:
-        dest: /etc/httpd/conf.d/pqc-reports-listen.conf
-        content: "Listen {{ posture_web_port }}\n"
-        owner: root
-        group: root
-        mode: "0644"
-      when: (posture_web_port | string) not in posture_listen.stdout_lines
-      register: posture_listener
-      become: true
-      delegate_to: "{{ posture_report_host }}"
+        - name: Add a listener for the report port when Apache is not on it
+          ansible.builtin.copy:
+            dest: /etc/httpd/conf.d/pqc-reports-listen.conf
+            content: "Listen {{ posture_web_port }}\n"
+            owner: root
+            group: root
+            mode: "0644"
+          when: (posture_web_port | string) not in posture_listen.stdout_lines
+          register: posture_listener
 
-    - name: Create the report directory
-      ansible.builtin.file:
-        path: "{{ posture_web_dir }}"
-        state: directory
-        owner: apache
-        group: apache
-        mode: "0755"
-      become: true
-      delegate_to: "{{ posture_report_host }}"
+        - name: Create the report directory
+          ansible.builtin.file:
+            path: "{{ posture_web_dir }}"
+            state: directory
+            owner: apache
+            group: apache
+            mode: "0755"
 
-    - name: Copy CBOMs and HTML reports to the report host
-      ansible.builtin.copy:
-        src: "{{ posture_report_dir }}/"
-        dest: "{{ posture_web_dir }}/"
-        owner: apache
-        group: apache
-        mode: "0644"
-        directory_mode: "0755"
-      become: true
-      delegate_to: "{{ posture_report_host }}"
+        - name: Copy CBOMs and HTML reports to the report host
+          ansible.builtin.copy:
+            src: "{{ posture_report_dir }}/"
+            dest: "{{ posture_web_dir }}/"
+            owner: apache
+            group: apache
+            mode: "0644"
+            directory_mode: "0755"
 
-    - name: Label the report directory for Apache
-      ansible.builtin.command:
-        argv:
-          - restorecon
-          - -R
-          - "{{ posture_web_dir }}"
-      changed_when: false
-      failed_when: false
-      become: true
-      delegate_to: "{{ posture_report_host }}"
+        - name: Label the report directory for Apache
+          ansible.builtin.command:
+            argv:
+              - restorecon
+              - -R
+              - "{{ posture_web_dir }}"
+          changed_when: false
+          failed_when: false
 
-    - name: Open the report port in firewalld
-      ansible.posix.firewalld:
-        port: "{{ posture_web_port }}/tcp"
-        permanent: true
-        immediate: true
-        state: enabled
-      failed_when: false
-      become: true
-      delegate_to: "{{ posture_report_host }}"
+        - name: Open the report port in firewalld
+          ansible.posix.firewalld:
+            port: "{{ posture_web_port }}/tcp"
+            permanent: true
+            immediate: true
+            state: enabled
+          failed_when: false
 
-    - name: Start Apache, restarting it when the listener changed
-      ansible.builtin.systemd:
-        name: httpd
-        state: "{{ 'restarted' if posture_listener is changed else 'started' }}"
-        enabled: true
-      become: true
-      delegate_to: "{{ posture_report_host }}"
+        - name: Start Apache, restarting it when the listener changed
+          ansible.builtin.systemd:
+            name: httpd
+            state: "{{ 'restarted' if posture_listener is changed else 'started' }}"
+            enabled: true
 
     - name: Work out the report URL
       ansible.builtin.set_fact:
