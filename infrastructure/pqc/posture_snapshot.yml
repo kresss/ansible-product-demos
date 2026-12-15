@@ -19,6 +19,29 @@
 #   pqc_report_dir:          working directory on the execution node (default /tmp/pqc-reports)
 #   pqc_profiles, pqc_as_of: passed through to discover_and_qualify
 
+# The report plays run on localhost. An AAP job limit that leaves localhost out
+# makes them skip silently ("no hosts matched"), so stop here with a clear error.
+- name: Check the job limit before scanning
+  hosts: all:!localhost
+  gather_facts: false
+  run_once: true
+
+  tasks:
+    - name: Show the job limit and the hosts it selects
+      ansible.builtin.debug:
+        msg:
+          - "Limit: {{ ansible_limit | default('(none)') }}"
+          - "Hosts to scan: {{ ansible_play_hosts_all | join(', ') }}"
+
+    - name: Require localhost in the limit
+      ansible.builtin.assert:
+        that:
+          - (ansible_limit | default('')) | length == 0 or (ansible_limit | regex_search('(^|[:,])localhost($|[:,])')) is not none
+        fail_msg: >-
+          The limit '{{ ansible_limit | default('') }}' leaves out localhost, so
+          the report and publish plays would be skipped. Launch with a limit like
+          aws-rhel9:aws-rhel10:localhost, and update the job template limit in AAP.
+
 - name: Scan, write CBOMs and qualify against the framework profiles
   ansible.builtin.import_playbook: pqc.ansible.discover_and_qualify
 
