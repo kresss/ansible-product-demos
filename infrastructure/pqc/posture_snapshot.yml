@@ -135,6 +135,7 @@
     posture_report_host: "{{ pqc_posture_report_host | default('reports', true) }}"
     posture_web_port: "{{ pqc_posture_web_port | default(80, true) }}"
     posture_web_dir: /var/www/html/pqc
+    posture_dnf_backend: "{{ pqc_posture_dnf_backend | default('dnf4', true) }}"
 
   # The report host is outside the job limit, so its tasks are delegated
   # rather than run from a play that targets it.
@@ -149,16 +150,14 @@
     - name: Set up Apache on the report host and copy the reports
       delegate_to: "{{ posture_report_host }}"
       become: true
-      vars:
-        # A delegated task inherits localhost's interpreter, which is the
-        # execution environment's Python and has no dnf bindings. Use the
-        # report host's own interpreter instead.
-        ansible_python_interpreter: "{{ hostvars[posture_report_host].ansible_python_interpreter | default('auto_silent') }}"
       block:
+        # The report host has no gathered facts in this run, so the dnf action
+        # plugin cannot detect the backend on its own. RHEL 9 uses dnf4.
         - name: Install Apache on the report host
           ansible.builtin.dnf:
             name: httpd
             state: present
+            use_backend: "{{ posture_dnf_backend }}"
 
         - name: Find the ports Apache already listens on
           ansible.builtin.shell:
