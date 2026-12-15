@@ -238,7 +238,8 @@ controller_execution_environments:
   - name: PQC EE
     image: quay.io/rh-ee-skress/pqc-ansible-ee:latest
     organization: Ansible Product Demos (APD)
-    pull: missing
+    # :latest changes when the EE is rebuilt; "missing" would keep a stale cached copy.
+    pull: always
 
 controller_templates:
   - name: Infrastructure | ROSA - Preflight Checks

@@ -125,9 +125,11 @@
         - posture-report.html
         - index.html
 
+# No play-level "connection: local" here. A delegated task falls back to the
+# play connection when the target defines none, which would run the Apache
+# setup (and sudo) inside the execution environment instead of on the report host.
 - name: Publish the reports to the report server
   hosts: localhost
-  connection: local
   gather_facts: false
 
   vars:
@@ -150,6 +152,8 @@
     - name: Set up Apache on the report host and copy the reports
       delegate_to: "{{ posture_report_host }}"
       become: true
+      vars:
+        ansible_connection: "{{ hostvars[posture_report_host].ansible_connection | default('ssh') }}"
       block:
         # The report host has no gathered facts in this run, so the dnf action
         # plugin cannot detect the backend on its own. RHEL 9 uses dnf4.
