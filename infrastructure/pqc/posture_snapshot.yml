@@ -6,8 +6,11 @@
 # 2. Render a per-host snapshot HTML page and a fleet summary page.
 # 3. Publish everything to the reports host under /var/www/html/pqc/.
 #
-# Run it with a limit of the RHEL workload hosts (aws-rhel9:aws-rhel10) so the
-# reports host is not scanned. pqc_report_host is deliberately left unset here;
+# Run it with a limit of the RHEL workload hosts plus localhost
+# (aws-rhel9:aws-rhel10:localhost). Leave the reports host out so it is not
+# scanned. localhost must be in the limit: the profile report, HTML and publish
+# plays run on it and are skipped ("no hosts matched") otherwise.
+# pqc_report_host is deliberately left unset here;
 # setting it would make discover_and_qualify start nginx on the report host.
 #
 # Extra vars:

@@ -530,7 +530,8 @@ controller_templates:
     notification_templates_started: Telemetry
     notification_templates_success: Telemetry
     notification_templates_error: Telemetry
-    limit: aws-rhel9:aws-rhel10
+    # localhost must stay in the limit: the profile report and publish plays run there.
+    limit: aws-rhel9:aws-rhel10:localhost
     ask_limit_on_launch: true
     timeout: 3600
     credentials:

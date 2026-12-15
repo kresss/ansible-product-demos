@@ -22,7 +22,7 @@ Scans the RHEL hosts from **Deploy Cloud Stack in AWS** with the `pqc.ansible` c
 | Report server | `pqc_posture_report_host` | `reports` |
 | Report port | `pqc_posture_web_port` | `80` |
 
-The job limit defaults to `aws-rhel9:aws-rhel10` and is prompted on launch. Keep the report host out of the limit so it is not scanned. Optional extra variables: `pqc_profiles` (comma-separated profile ids) and `pqc_as_of` (ISO date).
+The job limit defaults to `aws-rhel9:aws-rhel10:localhost` and is prompted on launch. Keep `localhost` in the limit, because the report plays run there and are skipped otherwise. Keep the report host out of the limit so it is not scanned. Optional extra variables: `pqc_profiles` (comma-separated profile ids) and `pqc_as_of` (ISO date).
 
 ## Job templates
 
