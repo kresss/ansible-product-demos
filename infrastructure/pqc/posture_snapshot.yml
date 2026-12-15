@@ -1,0 +1,217 @@
+---
+# PQC crypto posture snapshot for the Cloud Stack RHEL hosts.
+#
+# 1. Scan the limited hosts with pqc.ansible.crypto_posture_snapshot, write one
+#    CBOM per host and the fleet profile report (pqc.ansible.discover_and_qualify).
+# 2. Render a per-host snapshot HTML page and a fleet summary page.
+# 3. Publish everything to the reports host under /var/www/html/pqc/.
+#
+# Run it with a limit of the RHEL workload hosts (aws-rhel9:aws-rhel10) so the
+# reports host is not scanned. pqc_report_host is deliberately left unset here;
+# setting it would make discover_and_qualify start nginx on the report host.
+#
+# Extra vars:
+#   pqc_posture_report_host: inventory host that serves the files (default reports)
+#   pqc_posture_web_port:    port httpd serves them on (default 80, open in aws-test-sg)
+#   pqc_report_dir:          working directory on the execution node (default /tmp/pqc-reports)
+#   pqc_profiles, pqc_as_of: passed through to discover_and_qualify
+
+- name: Scan, write CBOMs and qualify against the framework profiles
+  ansible.builtin.import_playbook: pqc.ansible.discover_and_qualify
+
+- name: Render the snapshot HTML reports
+  hosts: localhost
+  connection: local
+  gather_facts: true
+
+  vars:
+    posture_report_dir: "{{ pqc_report_dir | default('/tmp/pqc-reports', true) }}"
+
+  tasks:
+    - name: Find hosts that produced a posture snapshot
+      ansible.builtin.set_fact:
+        posture_scanned_hosts: >-
+          {{
+            groups['all'] | difference(['localhost'])
+            | map('extract', hostvars)
+            | selectattr('pqc_crypto_report', 'defined')
+            | map(attribute='inventory_hostname')
+            | list
+          }}
+
+    - name: Require at least one scanned host
+      ansible.builtin.assert:
+        that: posture_scanned_hosts | length > 0
+        fail_msg: >-
+          No host produced a posture snapshot. Limit the job to the RHEL
+          workload hosts, for example aws-rhel9:aws-rhel10.
+
+    - name: Start the per-host data empty
+      ansible.builtin.set_fact:
+        _pqc_all_reports: "{{ posture_scanned_hosts | map('extract', hostvars, 'pqc_crypto_report') | list }}"
+        _pqc_cff_by_host: {}
+        _pqc_cbom_by_host: {}
+
+    - name: Index each scoring result by host
+      ansible.builtin.set_fact:
+        _pqc_cff_by_host: >-
+          {{
+            _pqc_cff_by_host | combine({
+              item: {
+                'summary': hostvars[item].pqc_normalized.summary,
+                'findings': hostvars[item].pqc_normalized.findings | default([])
+              }
+            })
+          }}
+      loop: "{{ posture_scanned_hosts }}"
+      when: hostvars[item].pqc_normalized is defined
+
+    - name: Load each CBOM written on the execution node
+      ansible.builtin.slurp:
+        src: "{{ hostvars[item].pqc_profile_host.cbom_file }}"
+      register: posture_cbom_files
+      loop: "{{ posture_scanned_hosts }}"
+      when: hostvars[item].pqc_profile_host is defined
+
+    - name: Index the CBOM documents by host
+      ansible.builtin.set_fact:
+        _pqc_cbom_by_host: "{{ _pqc_cbom_by_host | combine({item.item: {'cbom': item.content | b64decode | from_json}}) }}"
+      loop: "{{ posture_cbom_files.results | rejectattr('skipped', 'defined') | list }}"
+      loop_control:
+        label: "{{ item.item }}"
+
+    - name: Render the per-host snapshot report
+      ansible.builtin.template:
+        src: report.html.j2
+        dest: "{{ posture_report_dir }}/{{ item }}.html"
+        mode: "0644"
+      vars:
+        pqc_crypto_report: "{{ hostvars[item].pqc_crypto_report }}"
+        pqc_cbom_document: "{{ (_pqc_cbom_by_host[item] | default({})).cbom | default({}) }}"
+      loop: "{{ posture_scanned_hosts }}"
+
+    - name: Render the fleet snapshot summary
+      ansible.builtin.template:
+        src: report_aggregate.html.j2
+        dest: "{{ posture_report_dir }}/{{ item }}"
+        mode: "0644"
+      loop:
+        - posture-report.html
+        - index.html
+
+- name: Publish the reports to the report server
+  hosts: localhost
+  connection: local
+  gather_facts: false
+
+  vars:
+    posture_report_dir: "{{ pqc_report_dir | default('/tmp/pqc-reports', true) }}"
+    posture_report_host: "{{ pqc_posture_report_host | default('reports', true) }}"
+    posture_web_port: "{{ pqc_posture_web_port | default(80, true) }}"
+    posture_web_dir: /var/www/html/pqc
+
+  # The report host is outside the job limit, so its tasks are delegated
+  # rather than run from a play that targets it.
+  tasks:
+    - name: Require the report host in inventory
+      ansible.builtin.assert:
+        that: posture_report_host in hostvars
+        fail_msg: >-
+          Host '{{ posture_report_host }}' is not in the inventory. Run
+          Deploy Cloud Stack in AWS and sync the AWS Inventory first.
+
+    - name: Install Apache on the report host
+      ansible.builtin.dnf:
+        name: httpd
+        state: present
+      become: true
+      delegate_to: "{{ posture_report_host }}"
+
+    - name: Find the ports Apache already listens on
+      ansible.builtin.shell:
+        cmd: set -o pipefail; grep -rhE '^Listen ' /etc/httpd/conf /etc/httpd/conf.d | awk '{print $2}' || true
+        executable: /bin/bash
+      register: posture_listen
+      changed_when: false
+      become: true
+      delegate_to: "{{ posture_report_host }}"
+
+    - name: Add a listener for the report port when Apache is not on it
+      ansible.builtin.copy:
+        dest: /etc/httpd/conf.d/pqc-reports-listen.conf
+        content: "Listen {{ posture_web_port }}\n"
+        owner: root
+        group: root
+        mode: "0644"
+      when: (posture_web_port | string) not in posture_listen.stdout_lines
+      register: posture_listener
+      become: true
+      delegate_to: "{{ posture_report_host }}"
+
+    - name: Create the report directory
+      ansible.builtin.file:
+        path: "{{ posture_web_dir }}"
+        state: directory
+        owner: apache
+        group: apache
+        mode: "0755"
+      become: true
+      delegate_to: "{{ posture_report_host }}"
+
+    - name: Copy CBOMs and HTML reports to the report host
+      ansible.builtin.copy:
+        src: "{{ posture_report_dir }}/"
+        dest: "{{ posture_web_dir }}/"
+        owner: apache
+        group: apache
+        mode: "0644"
+        directory_mode: "0755"
+      become: true
+      delegate_to: "{{ posture_report_host }}"
+
+    - name: Label the report directory for Apache
+      ansible.builtin.command:
+        argv:
+          - restorecon
+          - -R
+          - "{{ posture_web_dir }}"
+      changed_when: false
+      failed_when: false
+      become: true
+      delegate_to: "{{ posture_report_host }}"
+
+    - name: Open the report port in firewalld
+      ansible.posix.firewalld:
+        port: "{{ posture_web_port }}/tcp"
+        permanent: true
+        immediate: true
+        state: enabled
+      failed_when: false
+      become: true
+      delegate_to: "{{ posture_report_host }}"
+
+    - name: Start Apache, restarting it when the listener changed
+      ansible.builtin.systemd:
+        name: httpd
+        state: "{{ 'restarted' if posture_listener is changed else 'started' }}"
+        enabled: true
+      become: true
+      delegate_to: "{{ posture_report_host }}"
+
+    - name: Work out the report URL
+      ansible.builtin.set_fact:
+        posture_report_url: >-
+          http://{{ hostvars[posture_report_host].ansible_host | default(posture_report_host) }}:{{ posture_web_port }}/pqc/
+
+    - name: Show where the reports are
+      ansible.builtin.debug:
+        msg:
+          - "Snapshot summary: {{ posture_report_url }}posture-report.html"
+          - "Profile report: {{ posture_report_url }}profile-report.html"
+          - "Directory listing (CBOMs and per-host pages): {{ posture_report_url }}"
+
+    - name: Publish the report URL for Automation Controller
+      ansible.builtin.set_stats:
+        data:
+          pqc_posture_report_url: "{{ posture_report_url }}"
+        per_host: false

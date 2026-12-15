@@ -1998,3 +1998,24 @@
     playbooks: 1
   url: /demos/openflake/
   github_path: infrastructure/openflake/provision.yml
+
+- slug: pqc-posture-snapshot
+  readme_path: infrastructure/docs/pqc-posture-snapshot.md
+  title: "Infrastructure | PQC — Crypto Posture Snapshot"
+  subtitle: "CBOM and HTML posture reports for the Cloud Stack RHEL hosts"
+  category: infrastructure
+  status: active
+  featured: false
+  tags:
+    - Playbook
+    - Survey
+    - AWS
+    - PQC
+  thumbnail:
+    gradient: "linear-gradient(135deg, #1e3a5f 0%, #0b1f33 100%)"
+    icon: "🔐"
+  blurb: "Scan the Cloud Stack RHEL hosts with pqc.ansible, generate a CBOM and HTML posture reports, and publish them on the report server."
+  stats:
+    playbooks: 1
+  url: /demos/pqc-posture-snapshot/
+  github_path: infrastructure/pqc/posture_snapshot.yml

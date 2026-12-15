@@ -28,3 +28,6 @@ docs/demos/*/index.md
 
 # Leftover export from jopaik/patch_demo clone
 .patch_demo_export/
+
+# Installed from collections/requirements.yml (ansible-galaxy collection install)
+collections/ansible_collections/pqc/

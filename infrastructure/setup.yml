@@ -234,6 +234,11 @@ controller_execution_environments:
   - name: AO Execution Environment
     image: quay.io/acme_corp/ao-ee:latest
     organization: Ansible Product Demos (APD)
+  # Built from the pqc.ansible repository.
+  - name: PQC EE
+    image: quay.io/rh-ee-skress/pqc-ansible-ee:latest
+    organization: Ansible Product Demos (APD)
+    pull: missing
 
 controller_templates:
   - name: Infrastructure | ROSA - Preflight Checks
@@ -508,6 +513,49 @@ controller_templates:
       - OpenShift Credential
       - AAP Credential
       - LiteMaaS
+
+  - name: Infrastructure | PQC Posture Snapshot
+    description: >-
+      Runs the pqc.ansible crypto_posture_snapshot role on the Cloud Stack RHEL
+      hosts, writes a CBOM per host plus per-host, fleet and profile HTML
+      reports, and publishes them on the reports host at /pqc/.
+    labels:
+      - infrastructure
+      - rhel
+    job_type: run
+    inventory: Ansible Product Demos Inventory
+    project: "Ansible Product Demos"
+    playbook: "infrastructure/pqc/posture_snapshot.yml"
+    execution_environment: PQC EE
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    limit: aws-rhel9:aws-rhel10
+    ask_limit_on_launch: true
+    timeout: 3600
+    credentials:
+      - APD Machine Credential
+    survey_enabled: true
+    survey:
+      name: ''
+      description: ''
+      spec:
+        - question_name: Report server
+          question_description: >-
+            Inventory host that serves the reports. It is not scanned. Default
+            is reports from Deploy Cloud Stack in AWS.
+          type: text
+          variable: pqc_posture_report_host
+          required: true
+          default: reports
+        - question_name: Report port
+          question_description: Port Apache serves the reports on. 80 is open in aws-test-sg.
+          type: integer
+          variable: pqc_posture_web_port
+          required: true
+          default: 80
+          min: 1
+          max: 65535
 
   - name: Infrastructure | HashiCorp Vault
     labels:

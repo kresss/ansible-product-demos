@@ -33,6 +33,14 @@ Detect unauthorized changes to `/etc/ssh/sshd_config` via Linux audit, route eve
 | **ROSA ǀ Wait for Ready** | Polls cluster status until ready (~30-45 min, timeout 90 min), then creates cluster-admin credentials |
 | **ROSA ǀ Destroy Cluster** | Destroys the cluster, STS operator roles, and OIDC provider; safe to run if cluster is already gone |
 
+### PQC Crypto Posture Snapshot
+
+#### Jobs
+
+| Job Template | Description |
+|--------------|-------------|
+| [**Infrastructure ǀ PQC Posture Snapshot**](docs/pqc-posture-snapshot.md) | Scans the Cloud Stack RHEL hosts with `pqc.ansible`, writes CBOMs and HTML reports, and publishes them on the `reports` host. Requires **Deploy Cloud Stack in AWS** and a PQC execution environment |
+
 ### HashiCorp Vault
 
 #### Jobs
