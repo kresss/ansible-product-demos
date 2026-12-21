@@ -1,0 +1,24 @@
+---
+# V-246948 (CAT II): Replay-resistant authentication for privileged accounts
+- name: "stigrule_246948"
+  block:
+    - name: "stigrule_246948_read_accounts"
+      ansible.builtin.include_tasks: _accounts.yml
+
+    - name: "stigrule_246948_record"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246948"
+        stig_sev: "CAT II"
+        stig_title: "Replay-resistant authentication for privileged accounts"
+        stig_status: "{{ 'compliant' if (ontapSTIG_pw_admins | length) <= 1 else 'non_compliant' }}"
+        stig_detail: "{{ 'Password-authenticated admin accounts: ' ~ ((ontapSTIG_pw_admins | join(', ')) or 'none') ~ '. Only the account of last resort may use a password.' }}"
+  rescue:
+    - name: "stigrule_246948_record_error"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246948"
+        stig_sev: "CAT II"
+        stig_title: "Replay-resistant authentication for privileged accounts"
+        stig_status: error
+        stig_detail: "{{ ansible_failed_result.msg | default('audit failed') | string | truncate(200) }}"

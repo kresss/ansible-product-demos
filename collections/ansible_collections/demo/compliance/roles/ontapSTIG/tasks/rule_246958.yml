@@ -1,0 +1,17 @@
+---
+# V-246958 (CAT I): FIPS 140-2 cryptographic mode
+- name: "stigrule_246958"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246958"
+    stig_sev: "CAT I"
+    stig_title: "FIPS 140-2 cryptographic mode"
+    stig_cmd: "security/config"
+    stig_query: {"interface": "SSL"}
+    stig_priv: "advanced"
+    stig_field: "is_fips_enabled"
+    stig_want: "true"
+    stig_cmp: "eq"
+    stig_keys: ["interface"]
+    stig_remediate: "{{ ontapSTIG_enable_fips | bool }}"
+    stig_note: "Cluster-wide change; set ontapSTIG_enable_fips to true to remediate."

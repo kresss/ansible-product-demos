@@ -1,0 +1,13 @@
+---
+# V-246938 (CAT II): Time zone maps to UTC
+- name: "stigrule_246938"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246938"
+    stig_sev: "CAT II"
+    stig_title: "Time zone maps to UTC"
+    stig_cmd: "cluster/date"
+    stig_field: "timezone"
+    stig_want: "UTC"
+    stig_cmp: "eq"
+    stig_remediate: "true"

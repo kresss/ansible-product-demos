@@ -1,0 +1,15 @@
+---
+# V-246952 (CAT II): Password requires an uppercase character
+- name: "stigrule_246952"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246952"
+    stig_sev: "CAT II"
+    stig_title: "Password requires an uppercase character"
+    stig_cmd: "security/login/role/config"
+    stig_query: {"role": "admin"}
+    stig_field: "passwd_min_uppercase_chars"
+    stig_want: "1"
+    stig_cmp: "gte"
+    stig_keys: ["vserver", "role"]
+    stig_remediate: "true"

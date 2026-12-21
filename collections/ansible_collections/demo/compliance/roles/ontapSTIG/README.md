@@ -1,0 +1,60 @@
+# ontapSTIG
+
+Audits, and optionally remediates, a NetApp ONTAP 9 system against the DISA **NetApp ONTAP DSC 9.x STIG** (V2R4, 29 rules: 7 CAT I, 22 CAT II). It was written for Amazon FSx for NetApp ONTAP as deployed by the **Deploy a Storage Stack on AWS** workflow, and works through the ONTAP REST API.
+
+> **Status:** developed against a mocked `netapp.ontap.na_ontap_rest_cli`. The REST CLI paths, field names and record shapes are not yet verified against a live FSx for ONTAP system. Run a **check** job first and review the `manual` and `error` results. Which settings `fsxadmin` is allowed to change on FSx is also unconfirmed.
+
+## Requirements
+
+- Collection `netapp.ontap` (in the Product Demos 2.7 execution environment).
+- Run from a host that can reach the ONTAP management endpoint (the `storage` execution node). Use `connection: local`.
+- Per host: `ansible_host` (management IP). Credentials: `fsx_ontap_username` and `fsx_ontap_password`, injected by the **FSx ONTAP** credential. They are never printed.
+
+## How it works
+
+Each rule has its own `tasks/rule_<ID>.yml`, tagged `stigrule_<ID>` and gated by `ontapSTIG_stigrule_<ID>_Manage`. Most rules call the shared engine `_setting.yml`, which:
+
+1. Reads the setting through `na_ontap_rest_cli` (always, including in check mode).
+2. Compares it with the required value.
+3. If it differs and remediation is enabled, and the play is not in check mode, patches it.
+4. Records `{id, severity, title, status, detail}`.
+
+Statuses: `compliant`, `remediated`, `non_compliant`, `manual` (needs a person or the data was not returned), `not_applicable`, `error` (the API call failed; the run continues).
+
+`summary.yml` prints one line per rule plus totals and a compliance score (automatable rules only). It also publishes `ontapSTIG_results` and `ontapSTIG_compliance_score` with `set_stats`.
+
+## Variables
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `ontapSTIG_remediate` | `true` | `false` makes every run audit-only. Check mode is always audit-only. |
+| `ontapSTIG_validate_certs` | `false` | FSx uses a self-signed certificate. |
+| `ontapSTIG_timeout_minutes` | `10` | Idle timeout value for V-246959. |
+| `ontapSTIG_dod_banner` | standard DoD notice | Login banner text for V-246932. |
+| `ontapSTIG_approved_ca_pattern` | `DoD\|DOD\|U.S. Government` | Issuer pattern for V-246945. |
+| `ontapSTIG_ntp_servers` | `[]` | Servers to add for V-246936. Empty means audit only. |
+| `ontapSTIG_log_destination` | `""` | Remote syslog host for V-246925 and V-246964. Empty means audit only. |
+| `ontapSTIG_log_port` / `ontapSTIG_log_protocol` | `6514` / `tcp-encrypted` | Log forwarding settings. |
+| `ontapSTIG_enable_fips` | `false` | Allow V-246958 to enable FIPS mode. Off by default because it needs a reboot and can break clients. |
+| `ontapSTIG_xccdf_dest` | `""` | Path to write an XCCDF 1.2 TestResult (rule IDs from the V2R4 benchmark in `files/`). |
+| `ontapSTIG_stigrule_<ID>_Manage` | `true` | Per-rule toggle. |
+
+## Rules
+
+| Level | Rules |
+|---|---|
+| Audit and remediate | 246922, 246923, 246931, 246932, 246935 (when auditing is configured), 246938, 246951-246955, 246959 |
+| Remediate only with site input | 246925, 246964 (`ontapSTIG_log_destination`), 246936 (`ontapSTIG_ntp_servers`), 246958 (`ontapSTIG_enable_fips`) |
+| Audit only (reported, never changed) | 246926, 246927, 246930, 246933, 246939, 246940, 246944, 246945, 246946, 246947, 246948, 246949, 246950 |
+
+CAT I rules: 246927, 246930, 246940, 246946, 246958, 246959, 246964.
+
+## Tags
+
+`stigrule_<ID>` selects a single rule, for example `--tags stigrule_246932`. The summary always runs.
+
+## Cautions
+
+- Test the banner (V-246932) and failed-logon limit (V-246931) last. Both affect how people sign in.
+- Setting the password rules on a system with an existing weak password does not change that password.
+- XCCDF output is rendered by the role (not the `stig_xml` callback) from `templates/xccdf-results.xml.j2`. `vars/main.yml` maps each V-ID to its benchmark rule ID, taken from the V2R4 zip in `files/`. The file is written on the execution node, so use it with a path you collect, or keep it for local runs.

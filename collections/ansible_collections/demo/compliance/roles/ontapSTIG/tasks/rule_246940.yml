@@ -1,0 +1,24 @@
+---
+# V-246940 (CAT I): Authentication server for multifactor authentication
+- name: "stigrule_246940"
+  block:
+    - name: "stigrule_246940_read_accounts"
+      ansible.builtin.include_tasks: _accounts.yml
+
+    - name: "stigrule_246940_record"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246940"
+        stig_sev: "CAT I"
+        stig_title: "Authentication server for multifactor authentication"
+        stig_status: "{{ 'compliant' if (ontapSTIG_auth_server_admins | length) > 0 else 'non_compliant' }}"
+        stig_detail: "{{ 'Admin accounts using an authentication server (domain, publickey, saml): ' ~ ((ontapSTIG_auth_server_admins | join(', ')) or 'none') }}"
+  rescue:
+    - name: "stigrule_246940_record_error"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246940"
+        stig_sev: "CAT I"
+        stig_title: "Authentication server for multifactor authentication"
+        stig_status: error
+        stig_detail: "{{ ansible_failed_result.msg | default('audit failed') | string | truncate(200) }}"

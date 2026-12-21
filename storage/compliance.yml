@@ -1,0 +1,10 @@
+---
+- name: NetApp ONTAP DISA STIG Compliance
+  hosts: "{{ _hosts | default('fsx_ontap') }}"
+  gather_facts: false
+  # The netapp.ontap modules call the ONTAP REST API from the execution node, so
+  # nothing connects to the host over SSH. ansible_host is the management IP.
+  connection: local
+
+  roles:
+    - demo.compliance.ontapSTIG

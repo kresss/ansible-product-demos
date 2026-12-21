@@ -1,0 +1,46 @@
+---
+- name: Work out the totals
+  ansible.builtin.set_fact:
+    ontapSTIG_total: "{{ ontapSTIG_results | length }}"
+    ontapSTIG_passed: "{{ ontapSTIG_results | selectattr('status', 'in', ['compliant', 'remediated']) | list | length }}"
+    ontapSTIG_failed: "{{ ontapSTIG_results | selectattr('status', 'equalto', 'non_compliant') | list | length }}"
+    ontapSTIG_review: "{{ ontapSTIG_results | selectattr('status', 'in', ['manual', 'error']) | list | length }}"
+    ontapSTIG_na: "{{ ontapSTIG_results | selectattr('status', 'equalto', 'not_applicable') | list | length }}"
+
+- name: Work out the compliance score
+  ansible.builtin.set_fact:
+    ontapSTIG_compliance_score: >-
+      {{
+        ((ontapSTIG_passed | int) * 100 / ((ontapSTIG_passed | int) + (ontapSTIG_failed | int)))
+        | round(1)
+        if ((ontapSTIG_passed | int) + (ontapSTIG_failed | int)) > 0 else 0
+      }}
+
+- name: Show the per-rule results
+  ansible.builtin.debug:
+    msg: "{{ item.id }} {{ item.severity }} {{ item.status | upper }}: {{ item.title }}{{ ' -- ' ~ item.detail if item.detail | length > 0 else '' }}"
+  loop: "{{ ontapSTIG_results | sort(attribute='id') }}"
+  loop_control:
+    label: "{{ item.id }}"
+
+- name: Show the totals
+  ansible.builtin.debug:
+    msg:
+      - "{{ inventory_hostname }}{{ ' (check mode, no changes made)' if ansible_check_mode else '' }}"
+      - "{{ ontapSTIG_total }} rules: {{ ontapSTIG_passed }} compliant or remediated, {{ ontapSTIG_failed }} non-compliant, {{ ontapSTIG_review }} need review, {{ ontapSTIG_na }} not applicable"
+      - "Compliance score (automatable rules): {{ ontapSTIG_compliance_score }}%"
+
+- name: Publish the results for Automation Controller
+  ansible.builtin.set_stats:
+    data:
+      ontapSTIG_results: "{{ {inventory_hostname: ontapSTIG_results} }}"
+      ontapSTIG_compliance_score: "{{ {inventory_hostname: ontapSTIG_compliance_score | float} }}"
+    per_host: false
+
+- name: Write the XCCDF results file
+  ansible.builtin.template:
+    src: xccdf-results.xml.j2
+    dest: "{{ ontapSTIG_xccdf_dest }}"
+    mode: "0644"
+  when: ontapSTIG_xccdf_dest | length > 0
+  check_mode: false

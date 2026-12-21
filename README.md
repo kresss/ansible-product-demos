@@ -14,6 +14,7 @@ The Ansible Product Demos (APD) project is a set of Ansible demos that run on th
 | [OpenShift](openshift/README.md) | OpenShift automation demos |
 | [Infrastructure](infrastructure/README.md) | Infrastructure provisioning demos (ROSA cluster lifecycle, etc.) |
 | [Satellite](satellite/README.md) | Demos of automation with Red Hat Satellite Server |
+| [Storage](storage/README.md) | Storage automation demos (NetApp ONTAP on Amazon FSx) |
 
 ## Demo catalog
 

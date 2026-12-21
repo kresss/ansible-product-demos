@@ -1,0 +1,17 @@
+---
+# V-246933 (CAT II): Audit staging volumes not at 100 percent capacity
+- name: "stigrule_246933"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246933"
+    stig_sev: "CAT II"
+    stig_title: "Audit staging volumes not at 100 percent capacity"
+    stig_cmd: "volume"
+    stig_query: {"volume": "MDV_aud_*"}
+    stig_field: "percent_used"
+    stig_want: "99"
+    stig_cmp: "lte"
+    stig_keys: ["vserver", "volume"]
+    stig_empty_status: "manual"
+    stig_remediate: "false"
+    stig_note: "Audit staging volumes are hidden on some systems; if none are returned, check df MDV* from the node shell. Grow a full volume with: vol size <volume> +<size>."

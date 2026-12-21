@@ -1,0 +1,15 @@
+---
+# V-246922 (CAT II): Limit the number of concurrent sessions to 3
+- name: "stigrule_246922"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246922"
+    stig_sev: "CAT II"
+    stig_title: "Limit the number of concurrent sessions to 3"
+    stig_cmd: "security/session/limit"
+    stig_query: {"interface": "cli", "category": "application"}
+    stig_field: "max_active_limit"
+    stig_want: "3"
+    stig_cmp: "lte"
+    stig_keys: ["interface", "category"]
+    stig_remediate: "true"

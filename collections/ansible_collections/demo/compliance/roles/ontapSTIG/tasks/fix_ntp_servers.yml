@@ -1,0 +1,9 @@
+---
+# Create the NTP servers listed in ontapSTIG_ntp_servers (V-246936).
+- name: Create NTP servers
+  netapp.ontap.na_ontap_rest_cli:
+    command: cluster/time-service/ntp/server
+    verb: POST
+    body:
+      server: "{{ item }}"
+  loop: "{{ ontapSTIG_ntp_servers }}"

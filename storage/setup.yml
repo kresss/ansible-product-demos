@@ -1,0 +1,37 @@
+---
+# Requires the cloud setup (cloud/setup.yml), which defines the FSx ONTAP credential
+# and the "Ansible Product Demos Storage Inventory" that Deploy a Storage Stack on AWS
+# fills. Jobs that use that inventory run on the storage execution node.
+controller_templates:
+  - name: "STORAGE | NetApp ONTAP DISA STIG"
+    description: >-
+      Audits Amazon FSx for NetApp ONTAP against the DISA NetApp ONTAP DSC 9.x
+      STIG (V2R4) and remediates what can be set safely. Launch as a Check job
+      to audit without changing anything.
+    labels:
+      - storage
+      - compliance
+    job_type: check
+    organization: Ansible Product Demos (APD)
+    # Keep in step with apd_storage_inventory_name in cloud/setup.yml.
+    inventory: Ansible Product Demos Storage Inventory
+    project: "Ansible Product Demos"
+    playbook: "storage/compliance.yml"
+    credentials:
+      - FSx ONTAP
+    notification_templates_started: Telemetry
+    notification_templates_success: Telemetry
+    notification_templates_error: Telemetry
+    ask_job_type_on_launch: true
+    ask_variables_on_launch: true
+    survey_enabled: true
+    survey:
+      name: ''
+      description: ''
+      spec:
+        - question_name: Which ONTAP systems do you want to check?
+          question_description: Host or group in the storage inventory. Deploy a Storage Stack on AWS adds each system to the fsx_ontap group.
+          type: text
+          variable: _hosts
+          default: fsx_ontap
+          required: true

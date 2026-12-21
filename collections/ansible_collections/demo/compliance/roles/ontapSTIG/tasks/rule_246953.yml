@@ -1,0 +1,15 @@
+---
+# V-246953 (CAT II): Password requires a lowercase character
+- name: "stigrule_246953"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246953"
+    stig_sev: "CAT II"
+    stig_title: "Password requires a lowercase character"
+    stig_cmd: "security/login/role/config"
+    stig_query: {"role": "admin"}
+    stig_field: "passwd_min_lowercase_chars"
+    stig_want: "1"
+    stig_cmp: "gte"
+    stig_keys: ["vserver", "role"]
+    stig_remediate: "true"

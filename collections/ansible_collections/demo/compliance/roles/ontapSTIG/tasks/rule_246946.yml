@@ -1,0 +1,15 @@
+---
+# V-246946 (CAT I): Every LIF has a service policy
+- name: "stigrule_246946"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246946"
+    stig_sev: "CAT I"
+    stig_title: "Every LIF has a service policy"
+    stig_cmd: "network/interface"
+    stig_field: "service_policy"
+    stig_want: ""
+    stig_cmp: "nonempty"
+    stig_keys: ["vserver", "lif"]
+    stig_remediate: "false"
+    stig_note: "Assign an approved policy: network interface modify -service-policy <policy> -lif <lif>."

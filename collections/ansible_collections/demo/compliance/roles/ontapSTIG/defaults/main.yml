@@ -1,0 +1,85 @@
+---
+# Connection
+ontapSTIG_validate_certs: false  # FSx for ONTAP uses a self-signed management certificate
+
+# Apply fixes. Check mode (job type Check) never changes anything; set false to audit in a normal run.
+# Write XCCDF TestResult XML to this path on the execution node (empty = skip).
+ontapSTIG_xccdf_dest: ""
+ontapSTIG_remediate: true
+
+# Site values
+ontapSTIG_timeout_minutes: 10  # satisfies V-246923 (<= 15) and V-246959 (<= 10)
+ontapSTIG_banner_marker: "You are accessing a U.S. Government (USG) Information System (IS)"
+ontapSTIG_dod_banner: |-
+  You are accessing a U.S. Government (USG) Information System (IS) that is provided for USG-authorized use only.
+  By using this IS (which includes any device attached to this IS), you consent to the following conditions:
+  -The USG routinely intercepts and monitors communications on this IS for purposes including, but not limited to, penetration testing, COMSEC monitoring, network operations and defense, personnel misconduct (PM), law enforcement (LE), and counterintelligence (CI) investigations.
+  -At any time, the USG may inspect and seize data stored on this IS.
+  -Communications using, or data stored on, this IS are not private, are subject to routine monitoring, interception, and search, and may be disclosed or used for any USG-authorized purpose.
+  -This IS includes security measures (e.g., authentication and access controls) to protect USG interests--not for your personal benefit or privacy.
+  -Notwithstanding the above, using this IS does not constitute consent to PM, LE or CI investigative searching or monitoring of the content of privileged communications, or work product, related to personal representation or services by attorneys, psychotherapists, or clergy, and their assistants. Such communications and work product are private and confidential. See User Agreement for details.
+ontapSTIG_approved_ca_pattern: "DoD|DOD|U.S. Government"
+ontapSTIG_ntp_servers: []  # V-246936: two or more addresses to create when fewer than two exist
+ontapSTIG_log_destination: ""  # V-246925 and V-246964: remote syslog host to create when none exists
+ontapSTIG_log_port: 6514
+ontapSTIG_log_protocol: tcp-encrypted
+ontapSTIG_enable_fips: false  # V-246958: cluster-wide change, off by default
+
+# V-246922 (CAT II): Limit the number of concurrent sessions to 3
+ontapSTIG_stigrule_246922_Manage: true
+# V-246923 (CAT II): Session lock after 15 minutes
+ontapSTIG_stigrule_246923_Manage: true
+# V-246925 (CAT II): Audit account-enabling actions (remote syslog destination exists)
+ontapSTIG_stigrule_246925_Manage: true
+# V-246926 (CAT II): Only one local account of last resort
+ontapSTIG_stigrule_246926_Manage: true
+# V-246927 (CAT I): Enforce administrator privileges based on defined roles
+ontapSTIG_stigrule_246927_Manage: true
+# V-246930 (CAT I): Block non-privileged users from privileged functions
+ontapSTIG_stigrule_246930_Manage: true
+# V-246931 (CAT II): Limit of three consecutive failed logon attempts
+ontapSTIG_stigrule_246931_Manage: true
+# V-246932 (CAT II): DoD Notice and Consent Banner before access
+ontapSTIG_stigrule_246932_Manage: true
+# V-246933 (CAT II): Audit staging volumes not at 100 percent capacity
+ontapSTIG_stigrule_246933_Manage: true
+# V-246935 (CAT II): Audit guarantee enabled
+ontapSTIG_stigrule_246935_Manage: true
+# V-246936 (CAT II): At least two NTP time sources
+ontapSTIG_stigrule_246936_Manage: true
+# V-246938 (CAT II): Time zone maps to UTC
+ontapSTIG_stigrule_246938_Manage: true
+# V-246939 (CAT II): Restrict configuration changes to administrators
+ontapSTIG_stigrule_246939_Manage: true
+# V-246940 (CAT I): Authentication server for multifactor authentication
+ontapSTIG_stigrule_246940_Manage: true
+# V-246944 (CAT II): System-level configuration backups exist
+ontapSTIG_stigrule_246944_Manage: true
+# V-246945 (CAT II): DoD-approved PKI for client-ca certificates
+ontapSTIG_stigrule_246945_Manage: true
+# V-246946 (CAT I): Every LIF has a service policy
+ontapSTIG_stigrule_246946_Manage: true
+# V-246947 (CAT II): Authenticate each administrator before granting role privileges
+ontapSTIG_stigrule_246947_Manage: true
+# V-246948 (CAT II): Replay-resistant authentication for privileged accounts
+ontapSTIG_stigrule_246948_Manage: true
+# V-246949 (CAT II): SNMPv3 uses FIPS-validated keyed-HMAC
+ontapSTIG_stigrule_246949_Manage: true
+# V-246950 (CAT II): NTP sources use cryptographic authentication
+ontapSTIG_stigrule_246950_Manage: true
+# V-246951 (CAT II): Minimum 15-character password length
+ontapSTIG_stigrule_246951_Manage: true
+# V-246952 (CAT II): Password requires an uppercase character
+ontapSTIG_stigrule_246952_Manage: true
+# V-246953 (CAT II): Password requires a lowercase character
+ontapSTIG_stigrule_246953_Manage: true
+# V-246954 (CAT II): Password requires a numeric character
+ontapSTIG_stigrule_246954_Manage: true
+# V-246955 (CAT II): Password requires a special character
+ontapSTIG_stigrule_246955_Manage: true
+# V-246958 (CAT I): FIPS 140-2 cryptographic mode
+ontapSTIG_stigrule_246958_Manage: true
+# V-246959 (CAT I): Management sessions end after 10 idle minutes
+ontapSTIG_stigrule_246959_Manage: true
+# V-246964 (CAT I): Send audit log data to a central log server
+ontapSTIG_stigrule_246964_Manage: true

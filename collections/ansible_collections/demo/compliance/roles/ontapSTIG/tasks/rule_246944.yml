@@ -1,0 +1,15 @@
+---
+# V-246944 (CAT II): System-level configuration backups exist
+- name: "stigrule_246944"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246944"
+    stig_sev: "CAT II"
+    stig_title: "System-level configuration backups exist"
+    stig_cmd: "system/configuration/backup"
+    stig_priv: "advanced"
+    stig_field: "backup"
+    stig_want: "1"
+    stig_cmp: "count_gte"
+    stig_remediate: "false"
+    stig_note: "Create one with: system configuration backup create -node <node> -backup-type cluster -backup-name <name>."

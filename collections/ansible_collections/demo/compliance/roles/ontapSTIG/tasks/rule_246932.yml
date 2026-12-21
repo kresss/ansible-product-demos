@@ -1,0 +1,15 @@
+---
+# V-246932 (CAT II): DoD Notice and Consent Banner before access
+- name: "stigrule_246932"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246932"
+    stig_sev: "CAT II"
+    stig_title: "DoD Notice and Consent Banner before access"
+    stig_cmd: "security/login/banner"
+    stig_field: "message"
+    stig_want: "{{ ontapSTIG_banner_marker }}"
+    stig_cmp: "contains"
+    stig_set: "{{ ontapSTIG_dod_banner }}"
+    stig_keys: ["vserver"]
+    stig_remediate: "true"

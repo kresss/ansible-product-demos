@@ -1,0 +1,15 @@
+---
+# V-246954 (CAT II): Password requires a numeric character
+- name: "stigrule_246954"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246954"
+    stig_sev: "CAT II"
+    stig_title: "Password requires a numeric character"
+    stig_cmd: "security/login/role/config"
+    stig_query: {"role": "admin"}
+    stig_field: "passwd_alphanum"
+    stig_want: "enabled"
+    stig_cmp: "eq"
+    stig_keys: ["vserver", "role"]
+    stig_remediate: "true"

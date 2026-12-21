@@ -1,0 +1,24 @@
+---
+# V-246927 (CAT I): Enforce administrator privileges based on defined roles
+- name: "stigrule_246927"
+  block:
+    - name: "stigrule_246927_read_accounts"
+      ansible.builtin.include_tasks: _accounts.yml
+
+    - name: "stigrule_246927_record"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246927"
+        stig_sev: "CAT I"
+        stig_title: "Enforce administrator privileges based on defined roles"
+        stig_status: "{{ 'manual' }}"
+        stig_detail: "{{ ontapSTIG_accounts | length ~ ' login account(s) found. Review roles: ' ~ (ontapSTIG_accounts | map(attribute='role_name') | unique | sort | join(', ')) ~ '. Role design needs human review.' }}"
+  rescue:
+    - name: "stigrule_246927_record_error"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246927"
+        stig_sev: "CAT I"
+        stig_title: "Enforce administrator privileges based on defined roles"
+        stig_status: error
+        stig_detail: "{{ ansible_failed_result.msg | default('audit failed') | string | truncate(200) }}"

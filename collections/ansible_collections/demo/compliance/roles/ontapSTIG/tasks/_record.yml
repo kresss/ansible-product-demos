@@ -1,0 +1,14 @@
+---
+# Append one rule result. Inputs: stig_id, stig_sev, stig_title, stig_status, stig_detail.
+- name: Record the rule result
+  ansible.builtin.set_fact:
+    ontapSTIG_results: >-
+      {{
+        (ontapSTIG_results | default([])) + [{
+          'id': 'V-' ~ stig_id,
+          'severity': stig_sev,
+          'title': stig_title,
+          'status': stig_status,
+          'detail': stig_detail | default('')
+        }]
+      }}

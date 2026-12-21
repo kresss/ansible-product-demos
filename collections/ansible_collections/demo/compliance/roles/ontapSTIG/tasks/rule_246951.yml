@@ -1,0 +1,15 @@
+---
+# V-246951 (CAT II): Minimum 15-character password length
+- name: "stigrule_246951"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246951"
+    stig_sev: "CAT II"
+    stig_title: "Minimum 15-character password length"
+    stig_cmd: "security/login/role/config"
+    stig_query: {"role": "admin"}
+    stig_field: "passwd_minlength"
+    stig_want: "15"
+    stig_cmp: "gte"
+    stig_keys: ["vserver", "role"]
+    stig_remediate: "true"

@@ -1,0 +1,10 @@
+---
+# Create the remote log destination in ontapSTIG_log_destination (V-246925, V-246964).
+- name: Create the remote log destination
+  netapp.ontap.na_ontap_rest_cli:
+    command: cluster/log-forwarding
+    verb: POST
+    body:
+      destination: "{{ ontapSTIG_log_destination }}"
+      port: "{{ ontapSTIG_log_port }}"
+      protocol: "{{ ontapSTIG_log_protocol }}"

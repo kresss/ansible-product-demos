@@ -1,0 +1,15 @@
+---
+# V-246925 (CAT II): Audit account-enabling actions (remote syslog destination exists)
+- name: "stigrule_246925"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246925"
+    stig_sev: "CAT II"
+    stig_title: "Audit account-enabling actions (remote syslog destination exists)"
+    stig_cmd: "cluster/log-forwarding"
+    stig_field: "destination"
+    stig_want: "1"
+    stig_cmp: "count_gte"
+    stig_fix_file: "fix_log_forwarding.yml"
+    stig_remediate: "{{ ontapSTIG_log_destination | length > 0 }}"
+    stig_note: "Needs at least one remote log destination; set ontapSTIG_log_destination to create it."

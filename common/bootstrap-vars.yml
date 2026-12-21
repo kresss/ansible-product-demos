@@ -140,6 +140,7 @@ controller_templates:
             - openshift
             - infrastructure
             - satellite
+            - storage
 
   - name: "APD | Multi-demo setup"
     project: Ansible Product Demos
@@ -164,6 +165,7 @@ controller_templates:
             - network
             - openshift
             - satellite
+            - storage
             - windows
 
 eda_projects:

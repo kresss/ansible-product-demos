@@ -1,0 +1,16 @@
+---
+# V-246949 (CAT II): SNMPv3 uses FIPS-validated keyed-HMAC
+- name: "stigrule_246949"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246949"
+    stig_sev: "CAT II"
+    stig_title: "SNMPv3 uses FIPS-validated keyed-HMAC"
+    stig_cmd: "security/snmpusers"
+    stig_query: {"authmethod": "usm"}
+    stig_field: "authprotocol"
+    stig_want: "sha2"
+    stig_cmp: "search"
+    stig_empty_status: "not_applicable"
+    stig_remediate: "false"
+    stig_note: "Recreate the SNMPv3 user with sha2-256 authentication and aes128 privacy."

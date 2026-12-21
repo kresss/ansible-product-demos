@@ -1,0 +1,24 @@
+---
+# V-246926 (CAT II): Only one local account of last resort
+- name: "stigrule_246926"
+  block:
+    - name: "stigrule_246926_read_accounts"
+      ansible.builtin.include_tasks: _accounts.yml
+
+    - name: "stigrule_246926_record"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246926"
+        stig_sev: "CAT II"
+        stig_title: "Only one local account of last resort"
+        stig_status: "{{ 'compliant' if (ontapSTIG_pw_admins | length) == 1 else 'non_compliant' }}"
+        stig_detail: "{{ 'Password-authenticated admin accounts: ' ~ (ontapSTIG_pw_admins | join(', ') | default('none', true)) ~ '. Exactly one is allowed.' }}"
+  rescue:
+    - name: "stigrule_246926_record_error"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246926"
+        stig_sev: "CAT II"
+        stig_title: "Only one local account of last resort"
+        stig_status: error
+        stig_detail: "{{ ansible_failed_result.msg | default('audit failed') | string | truncate(200) }}"

@@ -1,0 +1,14 @@
+---
+# V-246936 (CAT II): At least two NTP time sources
+- name: "stigrule_246936"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246936"
+    stig_sev: "CAT II"
+    stig_title: "At least two NTP time sources"
+    stig_cmd: "cluster/time-service/ntp/server"
+    stig_field: "server"
+    stig_want: "2"
+    stig_cmp: "count_gte"
+    stig_fix_file: "fix_ntp_servers.yml"
+    stig_remediate: "{{ ontapSTIG_ntp_servers | length > 0 }}"

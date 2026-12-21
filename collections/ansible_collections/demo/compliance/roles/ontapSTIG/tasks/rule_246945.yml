@@ -1,0 +1,17 @@
+---
+# V-246945 (CAT II): DoD-approved PKI for client-ca certificates
+- name: "stigrule_246945"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246945"
+    stig_sev: "CAT II"
+    stig_title: "DoD-approved PKI for client-ca certificates"
+    stig_cmd: "security/certificate"
+    stig_query: {"type": "client-ca"}
+    stig_field: "ca"
+    stig_want: "{{ ontapSTIG_approved_ca_pattern }}"
+    stig_cmp: "search"
+    stig_keys: ["vserver"]
+    stig_empty_status: "compliant"
+    stig_remediate: "false"
+    stig_note: "Replace non-DoD client-ca certificates with DoD-issued ones (certificate request and install)."

@@ -1,0 +1,14 @@
+---
+# V-246931 (CAT II): Limit of three consecutive failed logon attempts
+- name: "stigrule_246931"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246931"
+    stig_sev: "CAT II"
+    stig_title: "Limit of three consecutive failed logon attempts"
+    stig_cmd: "security/login/role/config"
+    stig_field: "max_failed_login_attempts"
+    stig_want: "3"
+    stig_cmp: "eq"
+    stig_keys: ["vserver", "role"]
+    stig_remediate: "true"

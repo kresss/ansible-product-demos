@@ -1,0 +1,16 @@
+---
+# V-246950 (CAT II): NTP sources use cryptographic authentication
+- name: "stigrule_246950"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246950"
+    stig_sev: "CAT II"
+    stig_title: "NTP sources use cryptographic authentication"
+    stig_cmd: "cluster/time-service/ntp/server"
+    stig_field: "authentication_enabled"
+    stig_want: "true"
+    stig_cmp: "eq"
+    stig_keys: ["server"]
+    stig_empty_status: "manual"
+    stig_remediate: "false"
+    stig_note: "Recreate each server with: cluster time-service ntp server create -server <ip> -key-id <id>."

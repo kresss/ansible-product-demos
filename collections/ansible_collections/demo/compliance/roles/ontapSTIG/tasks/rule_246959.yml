@@ -1,0 +1,14 @@
+---
+# V-246959 (CAT I): Management sessions end after 10 idle minutes
+- name: "stigrule_246959"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246959"
+    stig_sev: "CAT I"
+    stig_title: "Management sessions end after 10 idle minutes"
+    stig_cmd: "system/timeout"
+    stig_field: "timeout"
+    stig_want: "10"
+    stig_cmp: "lte"
+    stig_set: "{{ ontapSTIG_timeout_minutes }}"
+    stig_remediate: "true"

@@ -1,0 +1,237 @@
+---
+# Audit and remediate NetApp ONTAP against the DISA NetApp ONTAP DSC 9.x STIG (V2R4).
+# Every rule is gated by ontapSTIG_stigrule_<ID>_Manage and writes one entry to ontapSTIG_results.
+
+- name: Verify the ONTAP management connection settings are present
+  ansible.builtin.assert:
+    that:
+      - ansible_host is defined
+      - fsx_ontap_username | default("") | length > 0
+      - fsx_ontap_password | default("") | length > 0
+      - fsx_ontap_password | default("") != "REPLACEME"
+    fail_msg: >-
+      Attach the FSx ONTAP credential (fsx_ontap_username, fsx_ontap_password)
+      and run against a host from the storage inventory.
+  no_log: true
+
+- name: Start with no results
+  ansible.builtin.set_fact:
+    ontapSTIG_results: []
+    ontapSTIG_accounts_loaded: false
+
+- name: Apply the STIG rules
+  module_defaults:
+    group/netapp.ontap.netapp.ontap:
+      hostname: "{{ ansible_host }}"
+      username: "{{ fsx_ontap_username }}"
+      password: "{{ fsx_ontap_password }}"
+      https: true
+      validate_certs: "{{ ontapSTIG_validate_certs }}"
+  block:
+    - name: "stigrule_246922: Limit the number of concurrent sessions to 3"
+      ansible.builtin.include_tasks:
+        file: rule_246922.yml
+        apply:
+          tags: [stigrule_246922]
+      when: ontapSTIG_stigrule_246922_Manage | bool
+      tags: [stigrule_246922]
+    - name: "stigrule_246923: Session lock after 15 minutes"
+      ansible.builtin.include_tasks:
+        file: rule_246923.yml
+        apply:
+          tags: [stigrule_246923]
+      when: ontapSTIG_stigrule_246923_Manage | bool
+      tags: [stigrule_246923]
+    - name: "stigrule_246925: Audit account-enabling actions (remote syslog destination exists)"
+      ansible.builtin.include_tasks:
+        file: rule_246925.yml
+        apply:
+          tags: [stigrule_246925]
+      when: ontapSTIG_stigrule_246925_Manage | bool
+      tags: [stigrule_246925]
+    - name: "stigrule_246926: Only one local account of last resort"
+      ansible.builtin.include_tasks:
+        file: rule_246926.yml
+        apply:
+          tags: [stigrule_246926]
+      when: ontapSTIG_stigrule_246926_Manage | bool
+      tags: [stigrule_246926]
+    - name: "stigrule_246927: Enforce administrator privileges based on defined roles"
+      ansible.builtin.include_tasks:
+        file: rule_246927.yml
+        apply:
+          tags: [stigrule_246927]
+      when: ontapSTIG_stigrule_246927_Manage | bool
+      tags: [stigrule_246927]
+    - name: "stigrule_246930: Block non-privileged users from privileged functions"
+      ansible.builtin.include_tasks:
+        file: rule_246930.yml
+        apply:
+          tags: [stigrule_246930]
+      when: ontapSTIG_stigrule_246930_Manage | bool
+      tags: [stigrule_246930]
+    - name: "stigrule_246931: Limit of three consecutive failed logon attempts"
+      ansible.builtin.include_tasks:
+        file: rule_246931.yml
+        apply:
+          tags: [stigrule_246931]
+      when: ontapSTIG_stigrule_246931_Manage | bool
+      tags: [stigrule_246931]
+    - name: "stigrule_246932: DoD Notice and Consent Banner before access"
+      ansible.builtin.include_tasks:
+        file: rule_246932.yml
+        apply:
+          tags: [stigrule_246932]
+      when: ontapSTIG_stigrule_246932_Manage | bool
+      tags: [stigrule_246932]
+    - name: "stigrule_246933: Audit staging volumes not at 100 percent capacity"
+      ansible.builtin.include_tasks:
+        file: rule_246933.yml
+        apply:
+          tags: [stigrule_246933]
+      when: ontapSTIG_stigrule_246933_Manage | bool
+      tags: [stigrule_246933]
+    - name: "stigrule_246935: Audit guarantee enabled"
+      ansible.builtin.include_tasks:
+        file: rule_246935.yml
+        apply:
+          tags: [stigrule_246935]
+      when: ontapSTIG_stigrule_246935_Manage | bool
+      tags: [stigrule_246935]
+    - name: "stigrule_246936: At least two NTP time sources"
+      ansible.builtin.include_tasks:
+        file: rule_246936.yml
+        apply:
+          tags: [stigrule_246936]
+      when: ontapSTIG_stigrule_246936_Manage | bool
+      tags: [stigrule_246936]
+    - name: "stigrule_246938: Time zone maps to UTC"
+      ansible.builtin.include_tasks:
+        file: rule_246938.yml
+        apply:
+          tags: [stigrule_246938]
+      when: ontapSTIG_stigrule_246938_Manage | bool
+      tags: [stigrule_246938]
+    - name: "stigrule_246939: Restrict configuration changes to administrators"
+      ansible.builtin.include_tasks:
+        file: rule_246939.yml
+        apply:
+          tags: [stigrule_246939]
+      when: ontapSTIG_stigrule_246939_Manage | bool
+      tags: [stigrule_246939]
+    - name: "stigrule_246940: Authentication server for multifactor authentication"
+      ansible.builtin.include_tasks:
+        file: rule_246940.yml
+        apply:
+          tags: [stigrule_246940]
+      when: ontapSTIG_stigrule_246940_Manage | bool
+      tags: [stigrule_246940]
+    - name: "stigrule_246944: System-level configuration backups exist"
+      ansible.builtin.include_tasks:
+        file: rule_246944.yml
+        apply:
+          tags: [stigrule_246944]
+      when: ontapSTIG_stigrule_246944_Manage | bool
+      tags: [stigrule_246944]
+    - name: "stigrule_246945: DoD-approved PKI for client-ca certificates"
+      ansible.builtin.include_tasks:
+        file: rule_246945.yml
+        apply:
+          tags: [stigrule_246945]
+      when: ontapSTIG_stigrule_246945_Manage | bool
+      tags: [stigrule_246945]
+    - name: "stigrule_246946: Every LIF has a service policy"
+      ansible.builtin.include_tasks:
+        file: rule_246946.yml
+        apply:
+          tags: [stigrule_246946]
+      when: ontapSTIG_stigrule_246946_Manage | bool
+      tags: [stigrule_246946]
+    - name: "stigrule_246947: Authenticate each administrator before granting role privileges"
+      ansible.builtin.include_tasks:
+        file: rule_246947.yml
+        apply:
+          tags: [stigrule_246947]
+      when: ontapSTIG_stigrule_246947_Manage | bool
+      tags: [stigrule_246947]
+    - name: "stigrule_246948: Replay-resistant authentication for privileged accounts"
+      ansible.builtin.include_tasks:
+        file: rule_246948.yml
+        apply:
+          tags: [stigrule_246948]
+      when: ontapSTIG_stigrule_246948_Manage | bool
+      tags: [stigrule_246948]
+    - name: "stigrule_246949: SNMPv3 uses FIPS-validated keyed-HMAC"
+      ansible.builtin.include_tasks:
+        file: rule_246949.yml
+        apply:
+          tags: [stigrule_246949]
+      when: ontapSTIG_stigrule_246949_Manage | bool
+      tags: [stigrule_246949]
+    - name: "stigrule_246950: NTP sources use cryptographic authentication"
+      ansible.builtin.include_tasks:
+        file: rule_246950.yml
+        apply:
+          tags: [stigrule_246950]
+      when: ontapSTIG_stigrule_246950_Manage | bool
+      tags: [stigrule_246950]
+    - name: "stigrule_246951: Minimum 15-character password length"
+      ansible.builtin.include_tasks:
+        file: rule_246951.yml
+        apply:
+          tags: [stigrule_246951]
+      when: ontapSTIG_stigrule_246951_Manage | bool
+      tags: [stigrule_246951]
+    - name: "stigrule_246952: Password requires an uppercase character"
+      ansible.builtin.include_tasks:
+        file: rule_246952.yml
+        apply:
+          tags: [stigrule_246952]
+      when: ontapSTIG_stigrule_246952_Manage | bool
+      tags: [stigrule_246952]
+    - name: "stigrule_246953: Password requires a lowercase character"
+      ansible.builtin.include_tasks:
+        file: rule_246953.yml
+        apply:
+          tags: [stigrule_246953]
+      when: ontapSTIG_stigrule_246953_Manage | bool
+      tags: [stigrule_246953]
+    - name: "stigrule_246954: Password requires a numeric character"
+      ansible.builtin.include_tasks:
+        file: rule_246954.yml
+        apply:
+          tags: [stigrule_246954]
+      when: ontapSTIG_stigrule_246954_Manage | bool
+      tags: [stigrule_246954]
+    - name: "stigrule_246955: Password requires a special character"
+      ansible.builtin.include_tasks:
+        file: rule_246955.yml
+        apply:
+          tags: [stigrule_246955]
+      when: ontapSTIG_stigrule_246955_Manage | bool
+      tags: [stigrule_246955]
+    - name: "stigrule_246958: FIPS 140-2 cryptographic mode"
+      ansible.builtin.include_tasks:
+        file: rule_246958.yml
+        apply:
+          tags: [stigrule_246958]
+      when: ontapSTIG_stigrule_246958_Manage | bool
+      tags: [stigrule_246958]
+    - name: "stigrule_246959: Management sessions end after 10 idle minutes"
+      ansible.builtin.include_tasks:
+        file: rule_246959.yml
+        apply:
+          tags: [stigrule_246959]
+      when: ontapSTIG_stigrule_246959_Manage | bool
+      tags: [stigrule_246959]
+    - name: "stigrule_246964: Send audit log data to a central log server"
+      ansible.builtin.include_tasks:
+        file: rule_246964.yml
+        apply:
+          tags: [stigrule_246964]
+      when: ontapSTIG_stigrule_246964_Manage | bool
+      tags: [stigrule_246964]
+
+- name: Summarize the results
+  ansible.builtin.include_tasks: summary.yml
+  tags: [always]

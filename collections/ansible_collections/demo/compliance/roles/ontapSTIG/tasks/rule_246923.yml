@@ -1,0 +1,14 @@
+---
+# V-246923 (CAT II): Session lock after 15 minutes
+- name: "stigrule_246923"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246923"
+    stig_sev: "CAT II"
+    stig_title: "Session lock after 15 minutes"
+    stig_cmd: "system/timeout"
+    stig_field: "timeout"
+    stig_want: "15"
+    stig_cmp: "lte"
+    stig_set: "{{ ontapSTIG_timeout_minutes }}"
+    stig_remediate: "true"

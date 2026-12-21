@@ -1,0 +1,15 @@
+---
+# V-246935 (CAT II): Audit guarantee enabled
+- name: "stigrule_246935"
+  ansible.builtin.include_tasks: _setting.yml
+  vars:
+    stig_id: "246935"
+    stig_sev: "CAT II"
+    stig_title: "Audit guarantee enabled"
+    stig_cmd: "vserver/audit"
+    stig_field: "audit_guarantee"
+    stig_want: "true"
+    stig_cmp: "eq"
+    stig_keys: ["vserver"]
+    stig_empty_status: "manual"
+    stig_remediate: "true"

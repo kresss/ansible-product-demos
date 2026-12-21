@@ -1,0 +1,15 @@
+{# XCCDF 1.2 TestResult for the DISA NetApp ONTAP DSC 9.x STIG, importable into STIG Viewer / eMASS tooling. #}
+{%- set _map = {'compliant': 'pass', 'remediated': 'fixed', 'non_compliant': 'fail', 'manual': 'informational', 'not_applicable': 'notapplicable', 'error': 'error'} -%}
+<?xml version="1.0" encoding="UTF-8"?>
+<cdf:TestResult xmlns:cdf="http://checklists.nist.gov/xccdf/1.2" id="xccdf_mil.disa.stig_testresult_scap_mil.disa_comp_{{ ontapSTIG_benchmark_id }}" end-time="{{ '%Y-%m-%dT%H:%M:%S' | strftime }}">
+  <cdf:benchmark href="{{ ontapSTIG_benchmark_id }}"/>
+  <cdf:target>{{ inventory_hostname }}</cdf:target>
+{% for r in ontapSTIG_results | sort(attribute='id') %}
+{% if r.id in ontapSTIG_benchmark_rules %}
+  <cdf:rule-result idref="xccdf_mil.disa.stig_rule_{{ ontapSTIG_benchmark_rules[r.id] }}">
+    <cdf:result>{{ _map[r.status] | default('unknown') }}</cdf:result>
+  </cdf:rule-result>
+{% endif %}
+{% endfor %}
+  <cdf:score system="urn:xccdf:scoring:flat-unweighted" maximum="{{ (ontapSTIG_passed | int) + (ontapSTIG_failed | int) }}">{{ ontapSTIG_passed }}</cdf:score>
+</cdf:TestResult>

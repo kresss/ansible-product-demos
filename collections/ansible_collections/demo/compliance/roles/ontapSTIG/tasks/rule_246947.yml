@@ -1,0 +1,24 @@
+---
+# V-246947 (CAT II): Authenticate each administrator before granting role privileges
+- name: "stigrule_246947"
+  block:
+    - name: "stigrule_246947_read_accounts"
+      ansible.builtin.include_tasks: _accounts.yml
+
+    - name: "stigrule_246947_record"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246947"
+        stig_sev: "CAT II"
+        stig_title: "Authenticate each administrator before granting role privileges"
+        stig_status: "{{ 'compliant' if (ontapSTIG_pw_admins | length) <= 1 else 'non_compliant' }}"
+        stig_detail: "{{ 'Password-authenticated admin accounts: ' ~ ((ontapSTIG_pw_admins | join(', ')) or 'none') ~ '. Only the account of last resort may use a password.' }}"
+  rescue:
+    - name: "stigrule_246947_record_error"
+      ansible.builtin.include_tasks: _record.yml
+      vars:
+        stig_id: "246947"
+        stig_sev: "CAT II"
+        stig_title: "Authenticate each administrator before granting role privileges"
+        stig_status: error
+        stig_detail: "{{ ansible_failed_result.msg | default('audit failed') | string | truncate(200) }}"
