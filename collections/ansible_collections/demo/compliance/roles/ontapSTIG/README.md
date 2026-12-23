@@ -37,7 +37,7 @@ Statuses: `compliant`, `remediated`, `non_compliant`, `manual` (needs a person o
 | `ontapSTIG_log_port` / `ontapSTIG_log_protocol` | `6514` / `tcp-encrypted` | Log forwarding settings. |
 | `ontapSTIG_enable_fips` | `false` | Allow V-246958 to enable FIPS mode. Off by default because it needs a reboot and can break clients. |
 | `ontapSTIG_fsx` | `true` | Target is Amazon FSx for ONTAP. Rules in `ontapSTIG_fsx_unsupported_rules` are audited but never changed. Set `false` for other ONTAP systems. |
-| `ontapSTIG_fsx_unsupported_rules` | `[246922, 246958, 246936, 246938]` | Rule numbers FSx cannot change. Add to the list as testing finds more. |
+| `ontapSTIG_fsx_unsupported_rules` | `[246922, 246958, 246936, 246938, 246932]` | Rule numbers FSx cannot change. Add to the list as testing finds more. |
 | `ontapSTIG_admin_roles` | `[admin, fsxadmin]` | Roles the account rules (246926, 246940, 246947, 246948) treat as administrators. |
 | `ontapSTIG_probe` | `false` | Diagnostic. Prints the verbs ONTAP's REST CLI accepts for each rule's command and the first record read. Read-only. |
 | `ontapSTIG_xccdf_dest` | `""` | Path to write an XCCDF 1.2 TestResult (rule IDs from the V2R4 benchmark in `files/`). |
@@ -47,9 +47,9 @@ Statuses: `compliant`, `remediated`, `non_compliant`, `manual` (needs a person o
 
 | Level | Rules |
 |---|---|
-| Audit and remediate | 246923, 246931, 246932, 246935 (when auditing is configured), 246951-246955, 246959 |
+| Audit and remediate | 246923, 246931, 246935 (when auditing is configured), 246951-246955, 246959 |
 | Remediate only with site input | 246925, 246964 (`ontapSTIG_log_destination`) |
-| Audit-only on FSx (default `ontapSTIG_fsx_unsupported_rules`) | 246922 (session limit), 246936 (NTP), 246938 (time zone), 246958 (FIPS). On other ONTAP systems, set `ontapSTIG_fsx: false`: 246936 then needs `ontapSTIG_ntp_servers` and 246958 needs `ontapSTIG_enable_fips`. |
+| Audit-only on FSx (default `ontapSTIG_fsx_unsupported_rules`) | 246922 (session limit), 246932 (login banner), 246936 (NTP), 246938 (time zone), 246958 (FIPS). On other ONTAP systems, set `ontapSTIG_fsx: false`: 246936 then needs `ontapSTIG_ntp_servers` and 246958 needs `ontapSTIG_enable_fips`. |
 | Audit only (reported, never changed) | 246926, 246927, 246930, 246933, 246939, 246940, 246944, 246945, 246946, 246947, 246948, 246949, 246950 |
 
 CAT I rules: 246927, 246930, 246940, 246946, 246958, 246959, 246964.
@@ -58,6 +58,7 @@ CAT I rules: 246927, 246930, 246940, 246946, 246958, 246959, 246964.
 
 - Read as expected: session limit, system timeout (a single object, not a record list), role config (roles are `fsxadmin` and `fsxadmin-readonly`), NTP (only the AWS time service, 169.254.169.123), time zone (`Etc/UTC` counts as UTC), certificates, LIFs, FIPS.
 - No data from the REST CLI: `system/configuration/backup` (246944) and `security/snmpusers` (246949) report as manual.
+- Login banner (246932): FSx accepts the modify call but stores nothing, so the rule is audit-only.
 - Expected findings that FSx will not let you fix: the Amazon FSx client CAs (246945), a single AWS NTP source (246936) and FIPS off (246958). Document them as accepted risk.
 
 ## Tags
@@ -66,6 +67,6 @@ CAT I rules: 246927, 246930, 246940, 246946, 246958, 246959, 246964.
 
 ## Cautions
 
-- Test the banner (V-246932) and failed-logon limit (V-246931) last. Both affect how people sign in.
+- On systems that allow it, test the banner (V-246932) and failed-logon limit (V-246931) last. Both affect how people sign in.
 - Setting the password rules on a system with an existing weak password does not change that password.
 - XCCDF output is rendered by the role (not the `stig_xml` callback) from `templates/xccdf-results.xml.j2`. `vars/main.yml` maps each V-ID to its benchmark rule ID, taken from the V2R4 zip in `files/`. The file is written on the execution node, so use it with a path you collect, or keep it for local runs.

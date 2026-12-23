@@ -18,6 +18,7 @@ ontapSTIG_fsx_unsupported_rules:
   - 246958  # FIPS mode. It is a cluster-wide crypto setting, and it is already off unless you opt in.
   - 246936  # NTP servers. FSx handles time sync itself. The audit may also show AWS's servers.
   - 246938  # time zone (cluster date). It is a cluster-level setting.
+  - 246932  # login banner. FSx accepts the modify but does not store a banner.
 
 # Roles treated as administrator roles by the account rules (FSx uses fsxadmin).
 ontapSTIG_admin_roles:
