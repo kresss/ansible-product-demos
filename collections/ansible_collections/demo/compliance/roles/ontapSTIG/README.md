@@ -2,7 +2,7 @@
 
 Audits, and optionally remediates, a NetApp ONTAP 9 system against the DISA **NetApp ONTAP DSC 9.x STIG** (V2R4, 29 rules: 7 CAT I, 22 CAT II). It was written for Amazon FSx for NetApp ONTAP as deployed by the **Deploy a Storage Stack on AWS** workflow, and works through the ONTAP REST API.
 
-> **Status:** developed against a mocked `netapp.ontap.na_ontap_rest_cli`. The REST CLI paths, field names and record shapes are not yet verified against a live FSx for ONTAP system. Run a **check** job first and review the `manual` and `error` results. Which settings `fsxadmin` is allowed to change on FSx is also unconfirmed.
+> **Status:** developed against a mocked `netapp.ontap.na_ontap_rest_cli`. The REST CLI paths, field names and record shapes are not yet verified against a live FSx for ONTAP system. Run a **check** job first and review the `manual` and `error` results. On FSx, tested so far: 246922, 246936, 246938 and 246958 cannot be changed (audit-only); 246923, 246925, 246959 and 246964 worked. The rest are untested.
 
 ## Requirements
 
@@ -36,6 +36,9 @@ Statuses: `compliant`, `remediated`, `non_compliant`, `manual` (needs a person o
 | `ontapSTIG_log_destination` | `""` | Remote syslog host for V-246925 and V-246964. Empty means audit only. |
 | `ontapSTIG_log_port` / `ontapSTIG_log_protocol` | `6514` / `tcp-encrypted` | Log forwarding settings. |
 | `ontapSTIG_enable_fips` | `false` | Allow V-246958 to enable FIPS mode. Off by default because it needs a reboot and can break clients. |
+| `ontapSTIG_fsx` | `true` | Target is Amazon FSx for ONTAP. Rules in `ontapSTIG_fsx_unsupported_rules` are audited but never changed. Set `false` for other ONTAP systems. |
+| `ontapSTIG_fsx_unsupported_rules` | `[246922, 246958, 246936, 246938]` | Rule numbers FSx cannot change. Add to the list as testing finds more. |
+| `ontapSTIG_probe` | `false` | Diagnostic. Prints the verbs ONTAP's REST CLI accepts for each rule's command and the first record read. Read-only. |
 | `ontapSTIG_xccdf_dest` | `""` | Path to write an XCCDF 1.2 TestResult (rule IDs from the V2R4 benchmark in `files/`). |
 | `ontapSTIG_stigrule_<ID>_Manage` | `true` | Per-rule toggle. |
 
@@ -43,8 +46,9 @@ Statuses: `compliant`, `remediated`, `non_compliant`, `manual` (needs a person o
 
 | Level | Rules |
 |---|---|
-| Audit and remediate | 246922, 246923, 246931, 246932, 246935 (when auditing is configured), 246938, 246951-246955, 246959 |
-| Remediate only with site input | 246925, 246964 (`ontapSTIG_log_destination`), 246936 (`ontapSTIG_ntp_servers`), 246958 (`ontapSTIG_enable_fips`) |
+| Audit and remediate | 246923, 246931, 246932, 246935 (when auditing is configured), 246951-246955, 246959 |
+| Remediate only with site input | 246925, 246964 (`ontapSTIG_log_destination`) |
+| Audit-only on FSx (default `ontapSTIG_fsx_unsupported_rules`) | 246922 (session limit), 246936 (NTP), 246938 (time zone), 246958 (FIPS). On other ONTAP systems, set `ontapSTIG_fsx: false`: 246936 then needs `ontapSTIG_ntp_servers` and 246958 needs `ontapSTIG_enable_fips`. |
 | Audit only (reported, never changed) | 246926, 246927, 246930, 246933, 246939, 246940, 246944, 246945, 246946, 246947, 246948, 246949, 246950 |
 
 CAT I rules: 246927, 246930, 246940, 246946, 246958, 246959, 246964.

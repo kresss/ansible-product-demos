@@ -5,6 +5,20 @@ ontapSTIG_validate_certs: false  # FSx for ONTAP uses a self-signed management c
 # Apply fixes. Check mode (job type Check) never changes anything; set false to audit in a normal run.
 # Write XCCDF TestResult XML to this path on the execution node (empty = skip).
 ontapSTIG_xccdf_dest: ""
+# Diagnostic: print the verbs the ONTAP REST CLI accepts for each command (OPTIONS) and the first
+# record the audit read. Read-only. Useful when a remediation is rejected.
+ontapSTIG_probe: false
+# Target is Amazon FSx for NetApp ONTAP. When true, rules listed in
+# ontapSTIG_fsx_unsupported_rules are audited but never changed, because FSx does not allow it.
+# Set to false for ONTAP running anywhere else.
+ontapSTIG_fsx: true
+# Rule numbers (without the V-) that FSx for ONTAP cannot change. Add to this list as testing finds more.
+ontapSTIG_fsx_unsupported_rules:
+  - 246922  # security session limit modify is not available on FSx
+  - 246958  # FIPS mode. It is a cluster-wide crypto setting, and it is already off unless you opt in.
+  - 246936  # NTP servers. FSx handles time sync itself. The audit may also show AWS's servers.
+  - 246938  # time zone (cluster date). It is a cluster-level setting.
+
 ontapSTIG_remediate: true
 
 # Site values
