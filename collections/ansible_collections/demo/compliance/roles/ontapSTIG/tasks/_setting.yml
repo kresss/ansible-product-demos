@@ -146,7 +146,11 @@
             else ontapSTIG_decision
           }}
         stig_detail: >-
-          {%- set have = ontapSTIG_bad | map(attribute=stig_field) | map('string') | unique | join(', ') if stig_cmp != 'count_gte' and stig_field != 'message' else '' -%}
+          {%- set hv = namespace(vals=[]) -%}
+          {%- if stig_cmp != 'count_gte' and stig_field != 'message' -%}
+          {%-   for r in ontapSTIG_bad -%}{%- if r.get(stig_field) is not none and (r.get(stig_field) | string) not in hv.vals -%}{%- set hv.vals = hv.vals + [r.get(stig_field) | string] -%}{%- endif -%}{%- endfor -%}
+          {%- endif -%}
+          {%- set have = hv.vals | join(', ') -%}
           {%- if stig_status == 'remediated' -%}
           {{ ontapSTIG_bad | length if ontapSTIG_bad | length > 0 else 1 }} setting(s) changed
           {%- elif stig_status == 'compliant' -%}

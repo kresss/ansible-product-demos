@@ -13,9 +13,11 @@
         stig_title: "Restrict configuration changes to administrators"
         stig_status: "{{ 'manual' }}"
         stig_detail: >-
-          {{ ontapSTIG_accounts | length }} login account(s) found. Account / role / method:
-          {{ ontapSTIG_accounts | map(attribute='user_or_group_name') | zip(ontapSTIG_accounts | map(attribute='role'), ontapSTIG_accounts | map(attribute='authentication_method')) | map('join', '/') | unique | sort | join(', ') }}.
-          Role design needs human review.
+          {%- set ns = namespace(out=[]) -%}
+          {%- for a in ontapSTIG_accounts -%}
+          {%-   set ns.out = ns.out + [a.get('user_or_group_name', '?') ~ '/' ~ a.get('role', a.get('role_name', 'role not returned')) ~ '/' ~ a.get('authentication_method', '?')] -%}
+          {%- endfor -%}
+          {{ ontapSTIG_accounts | length }} login account(s) found. Account / role / method: {{ ns.out | unique | sort | join(', ') }}. Role design needs human review.
   rescue:
     - name: "stigrule_246939_record_error"
       ansible.builtin.include_tasks: _record.yml

@@ -11,8 +11,8 @@
         stig_id: "246940"
         stig_sev: "CAT I"
         stig_title: "Authentication server for multifactor authentication"
-        stig_status: "{{ 'compliant' if (ontapSTIG_auth_server_admins | length) > 0 else 'non_compliant' }}"
-        stig_detail: "{{ 'Admin accounts using an authentication server (domain, publickey, saml): ' ~ ((ontapSTIG_auth_server_admins | join(', ')) or 'none') }}"
+        stig_status: "{{ 'manual' if not (ontapSTIG_roles_known | default(false) | bool) else ('compliant' if (ontapSTIG_auth_server_admins | length) > 0 else 'non_compliant') }}"
+        stig_detail: "{{ 'ONTAP did not return the role of each account, so admin accounts cannot be told apart. Review by hand.' if not (ontapSTIG_roles_known | default(false) | bool) else ('Admin accounts using an authentication server (domain, publickey, saml): ' ~ ((ontapSTIG_auth_server_admins | join(', ')) or 'none')) }}"
   rescue:
     - name: "stigrule_246940_record_error"
       ansible.builtin.include_tasks: _record.yml

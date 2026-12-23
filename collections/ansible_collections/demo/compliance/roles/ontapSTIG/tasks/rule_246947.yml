@@ -11,8 +11,8 @@
         stig_id: "246947"
         stig_sev: "CAT II"
         stig_title: "Authenticate each administrator before granting role privileges"
-        stig_status: "{{ 'compliant' if (ontapSTIG_pw_admins | length) <= 1 else 'non_compliant' }}"
-        stig_detail: "{{ 'Password-authenticated admin accounts: ' ~ ((ontapSTIG_pw_admins | join(', ')) or 'none') ~ '. Only the account of last resort may use a password.' }}"
+        stig_status: "{{ 'manual' if not (ontapSTIG_roles_known | default(false) | bool) else ('compliant' if (ontapSTIG_pw_admins | length) <= 1 else 'non_compliant') }}"
+        stig_detail: "{{ 'ONTAP did not return the role of each account, so admin accounts cannot be told apart. Review by hand.' if not (ontapSTIG_roles_known | default(false) | bool) else ('Password-authenticated admin accounts: ' ~ ((ontapSTIG_pw_admins | join(', ')) or 'none') ~ '. Only the account of last resort may use a password.') }}"
   rescue:
     - name: "stigrule_246947_record_error"
       ansible.builtin.include_tasks: _record.yml

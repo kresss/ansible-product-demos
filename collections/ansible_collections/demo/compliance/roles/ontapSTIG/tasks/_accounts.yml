@@ -4,13 +4,25 @@
 - name: Read the login accounts
   when: not (ontapSTIG_accounts_loaded | default(false) | bool)
   block:
-    - name: Get login accounts
-      netapp.ontap.na_ontap_rest_cli:
-        command: security/login
-        verb: GET
-      register: ontapSTIG_login_get
-      check_mode: false
-      changed_when: false
+    - name: Read the accounts and their roles
+      block:
+        - name: Get login accounts
+          netapp.ontap.na_ontap_rest_cli:
+            command: security/login
+            verb: GET
+            params:
+              fields: vserver,user_or_group_name,application,authentication_method,role
+          register: ontapSTIG_login_get
+          check_mode: false
+          changed_when: false
+      rescue:
+        - name: Get login accounts without the role field
+          netapp.ontap.na_ontap_rest_cli:
+            command: security/login
+            verb: GET
+          register: ontapSTIG_login_get
+          check_mode: false
+          changed_when: false
 
     - name: Normalize login account keys
       ansible.builtin.set_fact:
@@ -31,6 +43,7 @@
     - name: Remember that the accounts were read
       ansible.builtin.set_fact:
         ontapSTIG_accounts: "{{ ontapSTIG_accounts | default([]) }}"
+        ontapSTIG_roles_known: "{{ (ontapSTIG_accounts | default([]) | selectattr('role', 'defined') | list | length) > 0 }}"
         ontapSTIG_accounts_loaded: true
 
 - name: Group the administrator accounts

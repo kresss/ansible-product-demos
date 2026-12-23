@@ -11,8 +11,8 @@
         stig_id: "246926"
         stig_sev: "CAT II"
         stig_title: "Only one local account of last resort"
-        stig_status: "{{ 'compliant' if (ontapSTIG_pw_admins | length) == 1 else 'non_compliant' }}"
-        stig_detail: "{{ 'Password-authenticated admin accounts: ' ~ (ontapSTIG_pw_admins | join(', ') | default('none', true)) ~ '. Exactly one is allowed.' }}"
+        stig_status: "{{ 'manual' if not (ontapSTIG_roles_known | default(false) | bool) else ('compliant' if (ontapSTIG_pw_admins | length) == 1 else 'non_compliant') }}"
+        stig_detail: "{{ 'ONTAP did not return the role of each account, so admin accounts cannot be told apart. Review by hand.' if not (ontapSTIG_roles_known | default(false) | bool) else ('Password-authenticated admin accounts: ' ~ (ontapSTIG_pw_admins | join(', ') | default('none', true)) ~ '. Exactly one is allowed.') }}"
   rescue:
     - name: "stigrule_246926_record_error"
       ansible.builtin.include_tasks: _record.yml
