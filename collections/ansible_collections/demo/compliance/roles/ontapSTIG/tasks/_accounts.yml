@@ -2,14 +2,12 @@
 # Read the ONTAP login accounts once per host and derive the account groups the
 # account-based rules use.
 - name: Read the login accounts
-  when: not (ontapSTIG_accounts_loaded | bool)
+  when: not (ontapSTIG_accounts_loaded | default(false) | bool)
   block:
     - name: Get login accounts
       netapp.ontap.na_ontap_rest_cli:
         command: security/login
         verb: GET
-        params:
-          fields: vserver,user_or_group_name,application,authentication_method,role_name
       register: ontapSTIG_login_get
       check_mode: false
       changed_when: false
@@ -23,7 +21,7 @@
           }}
       loop: "{{ (ontapSTIG_login_get.msg | default({})).records | default([]) }}"
       loop_control:
-        label: "{{ item.get('user_or_group_name', item.get('user-or-group-name', '')) }}"
+        label: "{{ item.get('user_or_group_name', item.get('username', item.get('user-or-group-name', ''))) }}"
 
     - name: Remember that the accounts were read
       ansible.builtin.set_fact:
@@ -33,16 +31,18 @@
 - name: Group the administrator accounts
   ansible.builtin.set_fact:
     ontapSTIG_pw_admins: >-
-      {{
-        ontapSTIG_accounts
-        | selectattr('role_name', 'defined') | selectattr('role_name', 'equalto', 'admin')
-        | selectattr('authentication_method', 'defined') | selectattr('authentication_method', 'equalto', 'password')
-        | map(attribute='user_or_group_name') | unique | sort | list
-      }}
+      {%- set ns = namespace(out=[]) -%}
+      {%- for a in ontapSTIG_accounts -%}
+      {%-   if (a.role | default(a.role_name | default(''))) == 'admin' and a.authentication_method | default('') == 'password' -%}
+      {%-     set ns.out = ns.out + [a.user_or_group_name | default(a.username | default(''))] -%}
+      {%-   endif -%}
+      {%- endfor -%}
+      {{ ns.out | unique | sort | list }}
     ontapSTIG_auth_server_admins: >-
-      {{
-        ontapSTIG_accounts
-        | selectattr('role_name', 'defined') | selectattr('role_name', 'equalto', 'admin')
-        | selectattr('authentication_method', 'defined') | selectattr('authentication_method', 'in', ['domain', 'publickey', 'saml'])
-        | map(attribute='user_or_group_name') | unique | sort | list
-      }}
+      {%- set ns = namespace(out=[]) -%}
+      {%- for a in ontapSTIG_accounts -%}
+      {%-   if (a.role | default(a.role_name | default(''))) == 'admin' and a.authentication_method | default('') in ['domain', 'publickey', 'saml'] -%}
+      {%-     set ns.out = ns.out + [a.user_or_group_name | default(a.username | default(''))] -%}
+      {%-   endif -%}
+      {%- endfor -%}
+      {{ ns.out | unique | sort | list }}

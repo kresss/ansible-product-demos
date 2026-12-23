@@ -48,13 +48,18 @@
         msg:
           - "{{ stig_patch_cmd | default(stig_cmd) }} OPTIONS (verbs the REST CLI accepts for this command)"
           - "{{ ontapSTIG_options.msg | default(ontapSTIG_options) }}"
-          - "First record returned by GET: {{ (ontapSTIG_get.msg | default({})).records | default([]) | first | default('none') }}"
+          - "Raw GET response: {{ ontapSTIG_get.msg | default('none') | string | truncate(1500) }}"
       when: ontapSTIG_probe | bool
 
     - name: "stigrule_{{ stig_id }}_normalize_record_keys"
       ansible.builtin.set_fact:
         ontapSTIG_records: "{{ (ontapSTIG_records | default([])) + [dict(item.keys() | map('regex_replace', '-', '_') | zip(item.values()))] }}"
-      loop: "{{ (ontapSTIG_get.msg | default({})).records | default([]) }}"
+      loop: >-
+        {{
+          ontapSTIG_get.msg.records | default([])
+          if (ontapSTIG_get.msg is mapping and 'records' in ontapSTIG_get.msg)
+          else ([ontapSTIG_get.msg] if (ontapSTIG_get.msg is mapping and ontapSTIG_get.msg | length > 0) else [])
+        }}
       loop_control:
         label: "{{ item.keys() | list | join(',') }}"
 
@@ -86,7 +91,7 @@
     - name: "stigrule_{{ stig_id }}_decide_status"
       ansible.builtin.set_fact:
         ontapSTIG_decision: >-
-          {%- if (ontapSTIG_records | default([]) | length) == 0 and stig_cmp != 'count_gte' -%}{{ stig_empty_status | default('non_compliant') }}
+          {%- if (ontapSTIG_records | default([]) | length) == 0 and stig_cmp != 'count_gte' -%}{{ stig_empty_status | default('manual') }}
           {%- elif stig_cmp != 'count_gte' and not (ontapSTIG_field_present | bool) -%}manual
           {%- elif stig_cmp == 'count_gte' and ontapSTIG_count_ok | bool -%}compliant
           {%- elif stig_cmp == 'count_gte' -%}non_compliant
@@ -137,27 +142,36 @@
           {{
             'remediated'
             if (ontapSTIG_decision == 'non_compliant' and (stig_remediate | default(true) | bool) and (ontapSTIG_remediate | bool) and not ansible_check_mode and not (ontapSTIG_fsx_blocked | bool)
-                and (stig_fix_file is defined or stig_cmp != 'count_gte'))
+                and (stig_fix_file is defined or (stig_cmp != 'count_gte' and (ontapSTIG_bad | length) > 0)))
             else ontapSTIG_decision
           }}
         stig_detail: >-
+          {%- set have = ontapSTIG_bad | map(attribute=stig_field) | map('string') | unique | join(', ') if stig_cmp != 'count_gte' and stig_field != 'message' else '' -%}
           {%- if stig_status == 'remediated' -%}
           {{ ontapSTIG_bad | length if ontapSTIG_bad | length > 0 else 1 }} setting(s) changed
           {%- elif stig_status == 'compliant' -%}
-          {%- elif stig_status == 'non_compliant' and ontapSTIG_fsx_blocked | bool -%}
-          {{ ontapSTIG_bad | length }} of {{ ontapSTIG_records | default([]) | length }} record(s) not at the required value. Amazon FSx for ONTAP does not allow this setting to be changed, so it is audit-only here
-          {%- elif (stig_note | default('')) | length > 0 and stig_status in ['non_compliant', 'manual'] -%}{{ stig_note }}
+          {%- elif (ontapSTIG_records | default([]) | length) == 0 and stig_cmp != 'count_gte' -%}
+          No data was returned for {{ stig_cmd }}. Re-run with ontapSTIG_probe=true to see the raw response.{{ ' ' ~ stig_note if (stig_note | default('')) | length > 0 else '' }}
           {%- elif stig_status == 'non_compliant' and stig_cmp == 'count_gte' -%}
-          {{ ontapSTIG_records | default([]) | length }} found, {{ stig_want }} required
+          {{ ontapSTIG_records | default([]) | length }} found, {{ stig_want }} required{{ '. Amazon FSx for ONTAP does not allow this setting to be changed, so it is audit-only here' if ontapSTIG_fsx_blocked | bool else '' }}
+          {%- elif stig_status == 'non_compliant' and ontapSTIG_fsx_blocked | bool -%}
+          {{ ontapSTIG_bad | length }} of {{ ontapSTIG_records | default([]) | length }} record(s) not at the required value{{ ' (current: ' ~ have ~ ')' if have | length > 0 else '' }}. Amazon FSx for ONTAP does not allow this setting to be changed, so it is audit-only here
+          {%- elif (stig_note | default('')) | length > 0 and stig_status in ['non_compliant', 'manual'] -%}{{ stig_note }}{{ ' (current: ' ~ have ~ ')' if have | length > 0 and stig_status == 'non_compliant' else '' }}
           {%- elif stig_status == 'non_compliant' -%}
-          {{ ontapSTIG_bad | length }} of {{ ontapSTIG_records | default([]) | length }} record(s) not at the required value
+          {{ ontapSTIG_bad | length }} of {{ ontapSTIG_records | default([]) | length }} record(s) not at the required value{{ ' (current: ' ~ have ~ ')' if have | length > 0 else '' }}
           {%- endif -%}
   rescue:
     - name: "stigrule_{{ stig_id }}_record_error"
       ansible.builtin.include_tasks: _record.yml
       vars:
-        stig_status: error
-        stig_detail: "{{ ansible_failed_result.msg | default('audit failed') | string | truncate(200) }}"
+        _not_exposed: "{{ 'API not found' in (ansible_failed_result.msg | default('') | string) }}"
+        stig_status: "{{ 'manual' if _not_exposed | bool else 'error' }}"
+        stig_detail: >-
+          {{
+            ('This command is not exposed through the REST CLI on this system. Check it by hand' ~ ((': ' ~ stig_note) if (stig_note | default('')) | length > 0 else '.'))
+            if _not_exposed | bool
+            else (ansible_failed_result.msg | default('audit failed') | string | truncate(200))
+          }}
   always:
     - name: "stigrule_{{ stig_id }}_reset_working_facts"
       ansible.builtin.set_fact:

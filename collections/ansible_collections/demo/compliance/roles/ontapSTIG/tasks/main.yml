@@ -13,11 +13,13 @@
       Attach the FSx ONTAP credential (fsx_ontap_username, fsx_ontap_password)
       and run against a host from the storage inventory.
   no_log: true
+  tags: [always]
 
 - name: Start with no results
   ansible.builtin.set_fact:
     ontapSTIG_results: []
     ontapSTIG_accounts_loaded: false
+  tags: [always]
 
 - name: Apply the STIG rules
   module_defaults:

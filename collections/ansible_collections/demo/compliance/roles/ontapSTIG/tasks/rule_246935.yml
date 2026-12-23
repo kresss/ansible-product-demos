@@ -13,3 +13,4 @@
     stig_keys: ["vserver"]
     stig_empty_status: "manual"
     stig_remediate: "true"
+    stig_note: "No SVM audit configuration was found. Create one with: vserver audit create -vserver <svm> -destination <path>."
