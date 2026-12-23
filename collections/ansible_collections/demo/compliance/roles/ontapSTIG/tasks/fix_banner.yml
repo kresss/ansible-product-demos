@@ -2,12 +2,14 @@
 # Set the login banner on the administrative SVM. The banner record may not exist yet
 # (the REST CLI returns no records until one is created), so create it, and modify it
 # if creating is refused. Inputs: stig_set (banner text), ontapSTIG_records, ontapSTIG_bad.
+# The administrative SVM carries the cluster roles (fsxadmin and so on), so its name is the
+# vserver of any security/login/role/config record. Looking it up with "vserver -type admin"
+# returned nothing on FSx.
 - name: "stigrule_{{ stig_id }}_find_admin_svm"
   netapp.ontap.na_ontap_rest_cli:
-    command: vserver
+    command: security/login/role/config
     verb: GET
     params:
-      type: admin
       fields: vserver
   register: ontapSTIG_admin_svm
   check_mode: false
@@ -15,7 +17,7 @@
 
 - name: "stigrule_{{ stig_id }}_name_admin_svm"
   ansible.builtin.set_fact:
-    ontapSTIG_banner_svm: "{{ ontapSTIG_admin_svm.msg.records[0].vserver }}"
+    ontapSTIG_banner_svm: "{{ ontapSTIG_admin_svm.msg.records | map(attribute='vserver') | first }}"
 
 - name: "stigrule_{{ stig_id }}_modify_existing_banner"
   netapp.ontap.na_ontap_rest_cli:
