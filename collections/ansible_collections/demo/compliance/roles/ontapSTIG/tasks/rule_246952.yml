@@ -7,7 +7,6 @@
     stig_sev: "CAT II"
     stig_title: "Password requires an uppercase character"
     stig_cmd: "security/login/role/config"
-    stig_query: {"role": "admin"}
     stig_field: "passwd_min_uppercase_chars"
     stig_want: "1"
     stig_cmp: "gte"

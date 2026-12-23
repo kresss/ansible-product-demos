@@ -19,6 +19,10 @@ ontapSTIG_fsx_unsupported_rules:
   - 246936  # NTP servers. FSx handles time sync itself. The audit may also show AWS's servers.
   - 246938  # time zone (cluster date). It is a cluster-level setting.
 
+# Roles treated as administrator roles by the account rules (FSx uses fsxadmin).
+ontapSTIG_admin_roles:
+  - admin
+  - fsxadmin
 ontapSTIG_remediate: true
 
 # Site values

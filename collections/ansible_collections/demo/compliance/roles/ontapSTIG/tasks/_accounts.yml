@@ -23,6 +23,11 @@
       loop_control:
         label: "{{ item.get('user_or_group_name', item.get('username', item.get('user-or-group-name', ''))) }}"
 
+    - name: Show the login accounts (probe)
+      ansible.builtin.debug:
+        msg: "Login accounts: {{ ontapSTIG_accounts | default([]) | to_json | truncate(2500) }}"
+      when: ontapSTIG_probe | bool
+
     - name: Remember that the accounts were read
       ansible.builtin.set_fact:
         ontapSTIG_accounts: "{{ ontapSTIG_accounts | default([]) }}"
@@ -33,7 +38,7 @@
     ontapSTIG_pw_admins: >-
       {%- set ns = namespace(out=[]) -%}
       {%- for a in ontapSTIG_accounts -%}
-      {%-   if (a.role | default(a.role_name | default(''))) == 'admin' and a.authentication_method | default('') == 'password' -%}
+      {%-   if (a.role | default(a.role_name | default(''))) in ontapSTIG_admin_roles and a.authentication_method | default('') == 'password' -%}
       {%-     set ns.out = ns.out + [a.user_or_group_name | default(a.username | default(''))] -%}
       {%-   endif -%}
       {%- endfor -%}
@@ -41,7 +46,7 @@
     ontapSTIG_auth_server_admins: >-
       {%- set ns = namespace(out=[]) -%}
       {%- for a in ontapSTIG_accounts -%}
-      {%-   if (a.role | default(a.role_name | default(''))) == 'admin' and a.authentication_method | default('') in ['domain', 'publickey', 'saml'] -%}
+      {%-   if (a.role | default(a.role_name | default(''))) in ontapSTIG_admin_roles and a.authentication_method | default('') in ['domain', 'publickey', 'saml'] -%}
       {%-     set ns.out = ns.out + [a.user_or_group_name | default(a.username | default(''))] -%}
       {%-   endif -%}
       {%- endfor -%}

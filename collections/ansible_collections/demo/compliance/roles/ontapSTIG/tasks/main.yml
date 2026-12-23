@@ -235,5 +235,8 @@
       tags: [stigrule_246964]
 
 - name: Summarize the results
-  ansible.builtin.include_tasks: summary.yml
+  ansible.builtin.include_tasks:
+    file: summary.yml
+    apply:
+      tags: [always]
   tags: [always]

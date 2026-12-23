@@ -38,6 +38,7 @@ Statuses: `compliant`, `remediated`, `non_compliant`, `manual` (needs a person o
 | `ontapSTIG_enable_fips` | `false` | Allow V-246958 to enable FIPS mode. Off by default because it needs a reboot and can break clients. |
 | `ontapSTIG_fsx` | `true` | Target is Amazon FSx for ONTAP. Rules in `ontapSTIG_fsx_unsupported_rules` are audited but never changed. Set `false` for other ONTAP systems. |
 | `ontapSTIG_fsx_unsupported_rules` | `[246922, 246958, 246936, 246938]` | Rule numbers FSx cannot change. Add to the list as testing finds more. |
+| `ontapSTIG_admin_roles` | `[admin, fsxadmin]` | Roles the account rules (246926, 246940, 246947, 246948) treat as administrators. |
 | `ontapSTIG_probe` | `false` | Diagnostic. Prints the verbs ONTAP's REST CLI accepts for each rule's command and the first record read. Read-only. |
 | `ontapSTIG_xccdf_dest` | `""` | Path to write an XCCDF 1.2 TestResult (rule IDs from the V2R4 benchmark in `files/`). |
 | `ontapSTIG_stigrule_<ID>_Manage` | `true` | Per-rule toggle. |
@@ -52,6 +53,12 @@ Statuses: `compliant`, `remediated`, `non_compliant`, `manual` (needs a person o
 | Audit only (reported, never changed) | 246926, 246927, 246930, 246933, 246939, 246940, 246944, 246945, 246946, 246947, 246948, 246949, 246950 |
 
 CAT I rules: 246927, 246930, 246940, 246946, 246958, 246959, 246964.
+
+## FSx findings (verified against a live system)
+
+- Read as expected: session limit, system timeout (a single object, not a record list), role config (roles are `fsxadmin` and `fsxadmin-readonly`), NTP (only the AWS time service, 169.254.169.123), time zone (`Etc/UTC` counts as UTC), certificates, LIFs, FIPS.
+- No data from the REST CLI: `system/configuration/backup` (246944) and `security/snmpusers` (246949) report as manual.
+- Expected findings that FSx will not let you fix: the Amazon FSx client CAs (246945), a single AWS NTP source (246936) and FIPS off (246958). Document them as accepted risk.
 
 ## Tags
 

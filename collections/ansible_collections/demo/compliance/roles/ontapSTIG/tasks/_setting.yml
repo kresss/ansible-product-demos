@@ -150,6 +150,8 @@
           {%- if stig_status == 'remediated' -%}
           {{ ontapSTIG_bad | length if ontapSTIG_bad | length > 0 else 1 }} setting(s) changed
           {%- elif stig_status == 'compliant' -%}
+          {%- elif (ontapSTIG_records | default([]) | length) == 0 and stig_cmp != 'count_gte' and stig_status == 'non_compliant' -%}
+          Not configured (no record returned for {{ stig_cmd }}){{ '. ' ~ stig_note if (stig_note | default('')) | length > 0 else '' }}
           {%- elif (ontapSTIG_records | default([]) | length) == 0 and stig_cmp != 'count_gte' -%}
           No data was returned for {{ stig_cmd }}. Re-run with ontapSTIG_probe=true to see the raw response.{{ ' ' ~ stig_note if (stig_note | default('')) | length > 0 else '' }}
           {%- elif stig_status == 'non_compliant' and stig_cmp == 'count_gte' -%}

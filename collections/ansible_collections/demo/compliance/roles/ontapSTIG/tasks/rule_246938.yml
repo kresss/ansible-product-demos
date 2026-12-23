@@ -8,6 +8,6 @@
     stig_title: "Time zone maps to UTC"
     stig_cmd: "cluster/date"
     stig_field: "timezone"
-    stig_want: "UTC"
-    stig_cmp: "eq"
+    stig_want: "^(Etc/)?(UTC|UCT|Universal|Zulu|GMT)$"
+    stig_cmp: "search"
     stig_remediate: "true"

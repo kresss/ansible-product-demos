@@ -12,4 +12,6 @@
     stig_cmp: "contains"
     stig_set: "{{ ontapSTIG_dod_banner }}"
     stig_keys: ["vserver"]
+    stig_empty_status: "non_compliant"
+    stig_fix_file: "fix_banner.yml"
     stig_remediate: "true"

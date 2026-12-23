@@ -12,7 +12,10 @@
         stig_sev: "CAT I"
         stig_title: "Enforce administrator privileges based on defined roles"
         stig_status: "{{ 'manual' }}"
-        stig_detail: "{{ ontapSTIG_accounts | length ~ ' login account(s) found. Review roles: ' ~ (ontapSTIG_accounts | map(attribute='role_name') | unique | sort | join(', ')) ~ '. Role design needs human review.' }}"
+        stig_detail: >-
+          {{ ontapSTIG_accounts | length }} login account(s) found. Account / role / method:
+          {{ ontapSTIG_accounts | map(attribute='user_or_group_name') | zip(ontapSTIG_accounts | map(attribute='role'), ontapSTIG_accounts | map(attribute='authentication_method')) | map('join', '/') | unique | sort | join(', ') }}.
+          Role design needs human review.
   rescue:
     - name: "stigrule_246927_record_error"
       ansible.builtin.include_tasks: _record.yml

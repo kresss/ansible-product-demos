@@ -7,9 +7,9 @@
     stig_sev: "CAT II"
     stig_title: "NTP sources use cryptographic authentication"
     stig_cmd: "cluster/time-service/ntp/server"
-    stig_field: "authentication_enabled"
-    stig_want: "true"
-    stig_cmp: "eq"
+    stig_field: "key_id"
+    stig_want: "1"
+    stig_cmp: "gte"
     stig_keys: ["server"]
     stig_empty_status: "manual"
     stig_remediate: "false"

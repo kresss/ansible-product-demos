@@ -7,7 +7,6 @@
     stig_sev: "CAT II"
     stig_title: "Password requires a numeric character"
     stig_cmd: "security/login/role/config"
-    stig_query: {"role": "admin"}
     stig_field: "passwd_alphanum"
     stig_want: "enabled"
     stig_cmp: "eq"
