@@ -26,6 +26,7 @@ Not recorded yet.
 
 - The cloud setup is loaded (it defines the **FSx ONTAP** credential type and the *Ansible Product Demos Storage Inventory*).
 - **Deploy a Storage Stack on AWS** has completed, so the inventory contains a host in the `fsx_ontap` group.
+- The job template is pinned to the `storage` instance group (created empty by the cloud setup, populated by the Deploy workflow), so it runs on the storage execution node.
 - The job runs in the Product Demos 2.7 execution environment, which contains `netapp.ontap`.
 
 ## Configure credentials

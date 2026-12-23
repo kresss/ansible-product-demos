@@ -19,6 +19,10 @@ controller_templates:
     playbook: "storage/compliance.yml"
     credentials:
       - FSx ONTAP
+    # The execution node registered by Deploy a Storage Stack on AWS. Keep in step with
+    # apd_storage_instance_group in cloud/setup.yml (created there, empty until deploy).
+    instance_groups:
+      - storage
     notification_templates_started: Telemetry
     notification_templates_success: Telemetry
     notification_templates_error: Telemetry

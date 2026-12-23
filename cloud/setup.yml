@@ -89,6 +89,11 @@ controller_execution_environments:
     organization: Ansible Product Demos (APD)
     pull: missing
 
+# Created empty here so job templates (for example STORAGE | NetApp ONTAP DISA STIG)
+# can name it. Deploy a Storage Stack on AWS adds the execution node to it.
+controller_instance_groups:
+  - name: "{{ apd_storage_instance_group }}"
+
 # Holds the FSx ONTAP systems. The "storage" instance group (the execution
 # node registered by Deploy a Storage Stack on AWS) is attached to this
 # inventory by cloud/register_execution_node.yml, so jobs run against ONTAP

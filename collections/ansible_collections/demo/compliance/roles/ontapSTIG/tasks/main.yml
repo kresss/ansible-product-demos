@@ -21,7 +21,7 @@
 
 - name: Apply the STIG rules
   module_defaults:
-    group/netapp.ontap.netapp.ontap:
+    group/netapp.ontap.netapp_ontap:
       hostname: "{{ ansible_host }}"
       username: "{{ fsx_ontap_username }}"
       password: "{{ fsx_ontap_password }}"
